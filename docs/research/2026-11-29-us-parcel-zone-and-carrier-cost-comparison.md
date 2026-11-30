@@ -30,9 +30,26 @@ module: tongtool_order_cost
 - Ground 与空运也可能用不同分区表（服务敏感）。
 - 结论：**不能拿 UPS 分区表当 FedEx 分区用**。要精确对比，必须用各承运商自己的 zone chart（同一始发 ZIP、同一服务）。
 
-## 对我们「美国分区」列的含义
+## 为特定起运地获取 zone 表（UPS / FedEx 现成工具）
+
+B 方案（每个起运地各自 zone）**可行，且两家都提供按起运 ZIP 生成/下载 zone 表**：
+
+- **UPS**：在 UPS 费率页（Daily Rates / Retail Rates 等）的 **“Download Zone Charts”** 里输入**起运 ZIP** → 下载该起运地的图表，**通常是 Excel**，内含 Ground / 3 Day / 2nd Day / Next Day 各服务对应目的地 ZIP 前 3 位的 zone。UPS 每年约 6/2 更新 zone 表。
+- **FedEx**：`fedex.com/en-us/quick-help/standardratesheets.html` → Domestic → 输入起运 ZIP → “Get a U.S. Domestic zone chart” → 可按目的地 ZIP 查 **Express Zone / Ground Zone**，并可导出 **PDF 或 XLS** 的 zone locator（origin 定制）。
+- 两家都给的是**按起运 ZIP 定制**的表（如 FedEx 会对 11400–11599 这类 origin 段单独出版），所以 **USNJ 与 USTX 必须各下一份**，不能共用。
+- **更省事**：承运商**账单/EDI 里通常直接带 zone**（Ground/Express zone 字段）。若 ZJ 的账单有这一列，直接用它做对比最权威，无需再算。
+
+实现建议：
+1. 取 **USNJ 仓、USTX 仓各自的起运 3 位邮编**（从仓库地址/3PL 合同拿）。
+2. 用上面工具各下一份 zone 表（xlsx/xls），解析成 `us_zip_zone_<origin>.csv`（邮编前3位→Ground zone）。
+3. 写回表加 `起运地` 列；`美国分区` 按订单 `发货仓分类` 选对应 origin 的表去查。
+4. UPS 与 FedEx 各一套（两家 zone 不通用）；对比某家就用该家的 zone。
+
+
 
 - 现有取值 002–008 是（当年按某始发仓建的）**UPS Ground 分区**，做「距离桶」用是合理的；但它**不是跨承运商的通用 zone**。
+- **实测判定：这是「美东 USNJ（新泽西）起运」的 UPS 分区表**——区 002 集中在邮编首位 0/1（NJ/NY/新英格兰，070–089 即新泽西），区 008 集中在 9/8（西部 CA/OR/WA），呈典型「东海岸起运、西海岸最远」。
+- 因此：**对美东 USNJ 发货的订单合理**；**对美中 USTX 发货不适用**（zone 是按起运地算的，TX 起运时东北其实很远，不能沿用 NJ 的 002）。两个发货地要各自一套分区，或退回「目的地大区桶」。
 - 用途建议：作为**分组口径（distance bucket）**，而不是「某承运商实际 zone」。若对比的几家都从**同一美国仓揽收**，用同一张 UPS zone 当统一桶是公平的；若始发地不同，应换用「目的地 zip3 区域」或各家自己的 zone 做桶。
 
 ## 多家尾程账单对比方法（给 ZJ）
@@ -74,6 +91,8 @@ module: tongtool_order_cost
 - 承运商费率对比方法（全含成本、计费重、附加费、抽样）：[Shipping Rate Comparison (EasyPost)](https://www.easypost.com/blog/shipping-rate-comparison/)
 - 计费重/分区/附加费计算与对比：[How to Calculate Shipping Rates (17TRACK)](https://www.17track.net/en/blog/how-to-calculate-shipping-rates-billable-weight-zones-surcharges-and-examples)
 - 多家承运商公平对比：[How to Compare Shipping Rates across Multiple Carriers (17TRACK)](https://www.17track.net/en/blog/how-to-compare-shipping-rates-across-multiple-carriers)
+- 按起运 ZIP 下载 UPS zone 表（Download Zone Charts）：[UPS Retail Rates and Zone Charts](https://es-us-apps.ups.com/us/en/support/shipping-support/shipping-costs-rates/retail-rates)；操作说明 [How to Determine UPS Domestic Shipping Zones (PostageMaker)](https://postagemaker.com/en/publications/490-how-to-determine-ups-domestic-shipping-zones)
+- 按起运 ZIP 下载 FedEx zone 表（Standard Rate Sheets）：[FedEx Standard Rate Sheets](https://www.fedex.com/en-us/quick-help/standardratesheets.html)；[FedEx Zone Chart (ShipRush)](https://docs.shiprush.com/en/shipping-carriers/fedex-reference/fedex-zone-chart~7395985068235255687)
 
 ## Related
 
