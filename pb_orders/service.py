@@ -83,6 +83,9 @@ class JobOptions:
     # 用 CSV 所在目录当历史目录（命令行惯例：补发时把 PB orders 根目录传进来）。
     reorder: list[str] = field(default_factory=list)
     history_dirs: list[str] = field(default_factory=list)
+    # 这些 PO 不参与出件（典型：SPS 因 PO Box 等原因没能生成 ASN/Shipment，
+    # Packslip 里没有它们的页）。按基础 PO 匹配，兼容 `-N` 补发后缀。
+    exclude_pos: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -232,6 +235,36 @@ def run_job(
             f"PO {item['po']} 的 PO Date {item['old']} 超过 3 个月，"
             f"通途付款时间已改为 {item['new']}（否则不会出现在等待配货）"
         )
+
+    # ---------- 排除 PO：没有 ASN/Shipment 的单不参与出件 ----------
+    # 典型场景：PO Box 地址导致 SPS 无法建 ASN，Packslip 里没有该 PO 的页。
+    # 必须在 1:1 校验前按「基础 PO」过滤（兼容补发后的 `-N` 后缀）。
+    exclude_pos = [str(p).strip() for p in (options.exclude_pos or []) if str(p).strip()]
+    excluded_rows = df_order.iloc[0:0]
+    excluded_not_found: list[str] = []
+    if exclude_pos:
+        def _base_po(series: pd.Series) -> pd.Series:
+            return series.astype(str).str.strip().str.replace(r"-\d+$", "", regex=True)
+
+        wanted = {re.sub(r"-\d+$", "", p) for p in exclude_pos}
+        order_base = _base_po(df_order[pb_tongtu_excel.COL_PO])
+        mask = order_base.isin(wanted)
+        excluded_rows = df_order.loc[mask]
+        excluded_not_found = sorted(wanted - set(order_base[mask]))
+        if excluded_not_found:
+            warnings.append(f"排除的 PO 不在订单 CSV 中：{', '.join(excluded_not_found)}")
+        # 排除项若仍有 Packslip 页，说明它其实有 ASN；继续会造成孤儿页，直接中止。
+        pdf_base = _base_po(df_pdf[sps_pb_pdf.COL_PO])
+        in_packslip = sorted(set(pdf_base[pdf_base.isin(wanted)]))
+        if in_packslip:
+            raise PBJobError(
+                f"排除的 PO 仍在 Packslip 中：{', '.join(in_packslip)}",
+                hint="这些 PO 已有 ASN/面单，不应排除；请核对「排除 PO」与 Packslip 是否同一批。",
+                code="exclude_in_packslip",
+            )
+        if len(excluded_rows):
+            df_order = df_order.loc[~mask].reset_index(drop=True)
+
     no_stock_skus = [s for s in options.no_stock if str(s).strip()]
     importable, no_stock = pb_tongtu_excel.split_no_stock(df_order, no_stock_skus)
     order_numbers = sorted({str(x) for x in df_order[pb_tongtu_excel.COL_PO].dropna().unique()})
@@ -240,7 +273,8 @@ def run_job(
     if len(df_pdf) != len(df_order):
         raise PBJobError(
             f"1:1 校验失败：PDF {len(df_pdf)} 页 != 订单 {len(df_order)} 行，拒绝生成标签",
-            hint="请检查 SPS PDF 导出设置，可能 Qty per Carton 有不是 1 的。",
+            hint="请检查 SPS PDF 导出设置，可能 Qty per Carton 有不是 1 的；"
+                 "若有 PO 没生成 ASN/Shipment，请在「排除 PO」里填它（不参与出件）。",
             code="one_to_one_failed",
         )
 
@@ -306,6 +340,12 @@ def run_job(
             "rows": len(df_order), "columns": int(df_order.shape[1]),
             "importable": len(importable), "no_stock_rows": len(no_stock),
         },
+        "exclude": {
+            "requested": exclude_pos,
+            "rows": len(excluded_rows),
+            "pos": sorted({str(x) for x in excluded_rows[pb_tongtu_excel.COL_PO].unique()}) if len(excluded_rows) else [],
+            "not_found": excluded_not_found,
+        },
         "order_numbers": order_numbers,
         # 重复建单加后缀：applied 是 {PO: "-N"}；history_files 是扫过的历史导入文件数
         "reorder": {
@@ -322,6 +362,8 @@ def run_job(
         "shipment": ship,
         "outputs": [],
         "reconciliation": [
+            {"label": "排除 PO", "total": len(excluded_rows),
+             "parts": "不参与出件（无 ASN/Shipment）", "diff": 0},
             {"label": "订单行", "total": len(df_order),
              "parts": f"可导入 {len(importable)} + 无库存 {len(no_stock)}",
              "diff": len(df_order) - len(importable) - len(no_stock)},

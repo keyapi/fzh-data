@@ -43,6 +43,20 @@ def parse_sku_list(raw: str) -> list[str]:
     return out
 
 
+def parse_po_list(raw: str) -> list[str]:
+    """排除 PO：逗号/分号/空白分隔，去重保序。"""
+    import re
+    seen: set[str] = set()
+    out: list[str] = []
+    for part in re.split(r"[,，;；\s]+", raw or ""):
+        po = part.strip()
+        if not po or po in seen:
+            continue
+        seen.add(po)
+        out.append(po)
+    return out
+
+
 def current_no_stock(settings: Settings, repo: Repository) -> str:
     stored = repo.get_setting(NO_STOCK_KEY)
     if stored is not None:
@@ -81,13 +95,16 @@ def _register_inputs(settings: Settings, repo: Repository, job_id: str, displays
             pass
 
 
-def _fingerprint(kind: str, no_stock: str, reorder_sig: str, hashes: list[str]) -> str:
+def _fingerprint(kind: str, no_stock: str, reorder_sig: str, hashes: list[str],
+                 exclude_sig: str = "") -> str:
     h = hashlib.sha256()
     h.update(kind.encode("utf-8"))
     h.update(b"|")
     h.update(no_stock.encode("utf-8"))
     h.update(b"|")
     h.update(reorder_sig.encode("utf-8"))
+    h.update(b"|")
+    h.update(exclude_sig.encode("utf-8"))
     for item in hashes:
         h.update(b"|")
         h.update(item.encode("ascii"))
@@ -115,8 +132,9 @@ def hash_upload(upload) -> str:
     return h.hexdigest()
 
 
-def make_fingerprint(kind: str, no_stock: str, reorder_sig: str, hashes: list[str]) -> str:
-    return _fingerprint(kind, no_stock, reorder_sig, hashes)
+def make_fingerprint(kind: str, no_stock: str, reorder_sig: str, hashes: list[str],
+                     exclude_sig: str = "") -> str:
+    return _fingerprint(kind, no_stock, reorder_sig, hashes, exclude_sig)
 
 
 def parse_reorder_tokens(raw: str) -> tuple[list[str], dict[str, str]]:
@@ -182,7 +200,7 @@ def create_fulfillment_job(
     settings: Settings, repo: Repository, order_csv, packslip, actor: str,
     no_stock: str, no_stock_note: str, validate_only: bool, allow_unmatched: bool,
     reorder_raw: str, reorder_map: dict[str, str] | None, enqueue: EnqueueFn,
-    job_id: str | None = None,
+    job_id: str | None = None, exclude_raw: str = "",
 ) -> tuple[str, str]:
     job_id = job_id or new_id("job")
     # 先校验 Packslip：两个文件都错时报的第一个错与旧版页面一致。
@@ -196,14 +214,17 @@ def create_fulfillment_job(
     )
     reorder = prepare_reorder(repo, job_id, reorder_raw, reorder_map)
     reorder_sig = reorder_raw + "|" + json.dumps(reorder_map or {}, ensure_ascii=False, sort_keys=True)
-    fingerprint = _fingerprint("fulfillment", no_stock, reorder_sig, [order_hash, pdf_hash])
+    exclude_pos = parse_po_list(exclude_raw)
+    exclude_sig = json.dumps(sorted(exclude_pos), ensure_ascii=False)
+    fingerprint = _fingerprint("fulfillment", no_stock, reorder_sig, [order_hash, pdf_hash],
+                              exclude_sig)
     repo.create_job(
         job_id=job_id, job_type="fulfillment", created_by=actor or "web-user",
         no_stock=",".join(parse_sku_list(no_stock)), no_stock_note=no_stock_note.strip() or None,
         validate_only=validate_only, allow_unmatched=allow_unmatched,
         input_packslip=pdf_display, input_order=order_display,
         pipeline_version=settings.pipeline_version, input_sha256=fingerprint,
-        reorder=reorder,
+        reorder=reorder, exclude_pos=exclude_pos,
     )
     _register_inputs(settings, repo, job_id,
                      {storage.PACKSLIP_NAME: pdf_display, storage.ORDER_NAME: order_display})
@@ -218,7 +239,7 @@ def checked_artifact(repo: Repository, job_id: str) -> dict | None:
 def create_fulfillment_from_check(
     settings: Settings, repo: Repository, check_job_id: str, packslip, actor: str,
     reorder_raw: str, reorder_map: dict[str, str] | None, enqueue: EnqueueFn,
-    job_id: str | None = None,
+    job_id: str | None = None, exclude_raw: str = "",
 ) -> tuple[str, str]:
     source = repo.get_job(check_job_id)
     if source is None or source["job_type"] != "stock_check":
@@ -240,13 +261,16 @@ def create_fulfillment_from_check(
     storage.link_or_copy(checked_path, settings.inputs_dir / job_id / storage.ORDER_NAME)
     reorder = prepare_reorder(repo, job_id, reorder_raw, reorder_map)
     reorder_sig = reorder_raw + "|" + json.dumps(reorder_map or {}, ensure_ascii=False, sort_keys=True)
-    fingerprint = _fingerprint("fulfillment-from-check", "", reorder_sig, [pdf_hash, checked["content_hash"]])
+    exclude_pos = parse_po_list(exclude_raw)
+    exclude_sig = json.dumps(sorted(exclude_pos), ensure_ascii=False)
+    fingerprint = _fingerprint("fulfillment-from-check", "", reorder_sig,
+                              [pdf_hash, checked["content_hash"]], exclude_sig)
     repo.create_job(
         job_id=job_id, job_type="fulfillment", created_by=actor or "web-user",
         no_stock="", no_stock_note=None, validate_only=False, allow_unmatched=False,
         input_packslip=pdf_display, input_order=checked["download_name"],
         pipeline_version=settings.pipeline_version, source_job_id=check_job_id,
-        input_sha256=fingerprint, reorder=reorder,
+        input_sha256=fingerprint, reorder=reorder, exclude_pos=exclude_pos,
     )
     _register_inputs(settings, repo, job_id,
                      {storage.PACKSLIP_NAME: pdf_display, storage.ORDER_NAME: checked["download_name"]})
@@ -272,6 +296,7 @@ def retry_job(
         allow_unmatched=old["allow_unmatched"], input_packslip=old["input_packslip"],
         input_order=old["input_order"], pipeline_version=settings.pipeline_version,
         source_job_id=old_job_id, reorder=old.get("reorder_list") or [],
+        exclude_pos=old.get("exclude_pos_list") or [],
         input_sha256=old.get("input_sha256"),
     )
     _register_inputs(settings, repo, new_job_id,

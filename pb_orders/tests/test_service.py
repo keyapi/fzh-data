@@ -8,7 +8,7 @@ import pytest
 
 import service
 
-from conftest import SKUS, write_order_csv, write_packslip_pdf
+from conftest import PAGES, SKUS, write_order_csv, write_packslip_pdf
 
 
 def test_extracts_pdf_pages(pb_env):
@@ -121,6 +121,47 @@ def test_one_to_one_mismatch_raises(pb_env):
         service.run_job(extra, pb_env.csv, service.JobOptions(), pb_env.tmp / "out")
     assert exc.value.code == "one_to_one_failed"
     assert "Qty per Carton" in exc.value.hint
+
+
+def test_exclude_pos_drops_rows_and_passes_one_to_one(pb_env):
+    pdf2 = write_packslip_pdf(pb_env.tmp / "Packslip 美中 x2 20260921.pdf", pages=PAGES[:2])
+    out = pb_env.tmp / "out_exclude"
+    result = service.run_job(
+        pdf2, pb_env.csv,
+        service.JobOptions(exclude_pos=["137943091"], cache_only=True, sku_cache_path=pb_env.cache),
+        out,
+    )
+    assert result.report["exclude"] == {
+        "requested": ["137943091"], "rows": 1, "pos": ["137943091"], "not_found": [],
+    }
+    assert result.report["orders"]["rows"] == 2
+    assert result.report["one_to_one"]["pdf_pages"] == 2
+    assert result.report["one_to_one"]["order_rows"] == 2
+    assert result.report["outputs"][1]["pages"] == 4  # 2 页输入 -> 4 页标签
+    assert result.report["outputs"][2]["pages"] == 2
+    for row in result.report["reconciliation"]:
+        assert row["diff"] == 0, row
+
+
+def test_exclude_pos_not_in_csv_only_warns(pb_env):
+    result = service.run_job(
+        pb_env.pdf, pb_env.csv,
+        service.JobOptions(exclude_pos=["999999"], cache_only=True, sku_cache_path=pb_env.cache),
+        pb_env.tmp / "out_exclude_missing",
+    )
+    assert result.report["exclude"]["not_found"] == ["999999"]
+    assert result.report["exclude"]["rows"] == 0
+    assert any("不在订单 CSV 中" in w for w in result.report["warnings"])
+
+
+def test_exclude_pos_still_in_packslip_aborts(pb_env):
+    with pytest.raises(service.PBJobError) as exc:
+        service.run_job(
+            pb_env.pdf, pb_env.csv,
+            service.JobOptions(exclude_pos=["137943091"]),
+            pb_env.tmp / "out_exclude_bad",
+        )
+    assert exc.value.code == "exclude_in_packslip"
 
 
 def test_join_unmatched_raises_and_can_be_allowed(pb_env):

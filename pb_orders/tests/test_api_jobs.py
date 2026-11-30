@@ -8,6 +8,8 @@
 
 from __future__ import annotations
 
+from conftest import PAGES, write_packslip_pdf
+
 
 def _check(api_client, pb_env, no_stock="STYLE-B", name="new orders x3 20260921.csv"):
     return api_client.post(
@@ -100,6 +102,40 @@ def test_fulfillment_from_check(api_client, pb_env):
     assert job["status"] == "succeeded"
     kinds = {a["kind"] for a in job["artifacts"]}
     assert {"tongtool", "label", "back_label"} <= kinds
+
+
+def test_fulfill_exclude_pos_one_step(api_client, pb_env):
+    pdf2 = write_packslip_pdf(pb_env.tmp / "Packslip 美中 x2 20260921.pdf", pages=PAGES[:2])
+    resp = api_client.post(
+        "/api/v1/jobs",
+        files={
+            "order_csv": ("checked0stock order x3 20260921.csv", pb_env.csv.read_bytes(), "text/csv"),
+            "packslip": ("Packslip 美中 x2 20260921.pdf", pdf2.read_bytes(), "application/pdf"),
+        },
+        data={"exclude_pos": "137943091"},
+    )
+    assert resp.status_code == 202
+    job = resp.json()
+    assert job["status"] == "succeeded"
+    assert job["exclude_pos"] == ["137943091"]
+    assert job["report"]["exclude"]["rows"] == 1
+    assert job["report"]["orders"]["rows"] == 2
+
+
+def test_fulfill_from_check_exclude_pos(api_client, pb_env):
+    pdf2 = write_packslip_pdf(pb_env.tmp / "Packslip 美中 x2 20260921.pdf", pages=PAGES[:2])
+    check_id = _check(api_client, pb_env, no_stock="").json()["id"]
+    resp = api_client.post(
+        f"/api/v1/jobs/{check_id}/fulfill",
+        files={"packslip": ("Packslip 美中 x2 20260921.pdf", pdf2.read_bytes(), "application/pdf")},
+        data={"exclude_pos": "137943091"},
+    )
+    assert resp.status_code == 202
+    job = resp.json()
+    assert job["status"] == "succeeded"
+    assert job["exclude_pos"] == ["137943091"]
+    assert job["report"]["one_to_one"]["order_rows"] == 2
+    assert job["report"]["one_to_one"]["pdf_pages"] == 2
 
 
 def test_fulfill_from_check_requires_succeeded_source(api_client, pb_env):

@@ -414,6 +414,7 @@ def create_app() -> FastAPI:
         no_stock: str = Form(""),
         no_stock_note: str = Form(""),
         reorder: str = Form(""),
+        exclude_pos: str = Form(""),
         validate_only: str = Form(""),
         allow_unmatched: str = Form(""),
         csrf: str = Form(""),
@@ -427,7 +428,7 @@ def create_app() -> FastAPI:
                 settings, repo, order_csv, packslip,
                 (actor.strip() or default_actor or "web-user"),
                 no_stock, no_stock_note, bool(validate_only), bool(allow_unmatched),
-                reorder, {}, enqueue_or_fail,
+                reorder, {}, enqueue_or_fail, exclude_raw=exclude_pos,
             )
         except jobs_service.JobServiceError as exc:
             return render(request, "error.html", {"message": exc.message}, status_code=exc.status_code)
@@ -470,6 +471,7 @@ def create_app() -> FastAPI:
         packslip: UploadFile,
         actor: str = Form(""),
         reorder: str = Form(""),
+        exclude_pos: str = Form(""),
         csrf: str = Form(""),
     ):
         if not csrf_mod.accepted(request, csrf):
@@ -479,7 +481,8 @@ def create_app() -> FastAPI:
         try:
             new_job_id, _ = jobs_service.create_fulfillment_from_check(
                 settings, repo, job_id, packslip,
-                (actor.strip() or default_actor or "web-user"), reorder, {}, enqueue_or_fail,
+                (actor.strip() or default_actor or "web-user"), reorder, {},
+                enqueue_or_fail, exclude_raw=exclude_pos,
             )
         except jobs_service.JobServiceError as exc:
             return render(request, "error.html", {"message": exc.message}, status_code=exc.status_code)

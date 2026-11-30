@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     error_json       TEXT,
     worker_job_id    TEXT,
     pipeline_version TEXT NOT NULL DEFAULT '',
-    source_job_id    TEXT
+    source_job_id    TEXT,
+    exclude_pos_json TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
 CREATE INDEX IF NOT EXISTS idx_jobs_created ON jobs(created_at DESC);
@@ -166,6 +167,7 @@ class Repository:
                 ("job_type", "TEXT NOT NULL DEFAULT 'fulfillment'"),
                 ("input_sha256", "TEXT"),
                 ("reorder_json", "TEXT"),
+                ("exclude_pos_json", "TEXT"),
                 ("api_key_id", "TEXT"),
             ):
                 if column in columns:
@@ -197,6 +199,7 @@ class Repository:
         job_type: str = "fulfillment",
         input_sha256: str | None = None,
         reorder: list[str] | None = None,
+        exclude_pos: list[str] | None = None,
         api_key_id: str | None = None,
     ) -> str:
         with self.connect() as conn:
@@ -204,14 +207,15 @@ class Repository:
                 """INSERT INTO jobs (id, job_type, status, created_by, created_at, no_stock, no_stock_note,
                        validate_only, allow_unmatched, input_packslip, input_order,
                        progress_step, progress_message, pipeline_version, source_job_id,
-                       input_sha256, reorder_json, api_key_id)
+                       input_sha256, reorder_json, exclude_pos_json, api_key_id)
                    VALUES (?, ?, 'uploaded', ?, ?, ?, ?, ?, ?, ?, ?, 'uploaded', '已接收上传文件',
-                       ?, ?, ?, ?, ?)""",
+                       ?, ?, ?, ?, ?, ?)""",
                 (
                     job_id, job_type, created_by, now_iso(), no_stock, no_stock_note,
                     int(validate_only), int(allow_unmatched), input_packslip, input_order,
                     pipeline_version, source_job_id, input_sha256,
-                    json.dumps(reorder or [], ensure_ascii=False), api_key_id,
+                    json.dumps(reorder or [], ensure_ascii=False),
+                    json.dumps(exclude_pos or [], ensure_ascii=False), api_key_id,
                 ),
             )
         return job_id
@@ -565,4 +569,5 @@ class Repository:
         job["allow_unmatched"] = bool(job["allow_unmatched"])
         job["no_stock_list"] = [s for s in (job["no_stock"] or "").split(",") if s.strip()]
         job["reorder_list"] = json.loads(job["reorder_json"]) if job.get("reorder_json") else []
+        job["exclude_pos_list"] = json.loads(job["exclude_pos_json"]) if job.get("exclude_pos_json") else []
         return job

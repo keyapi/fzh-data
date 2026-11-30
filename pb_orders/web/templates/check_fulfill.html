@@ -44,6 +44,15 @@
     </label>
 
     <label>
+      排除 PO（可选）
+      <input type="text" name="exclude_pos" placeholder="138468531">
+      <small>
+        这些 PO <strong>不参与出件</strong>：典型是 SPS 因 PO Box 等原因没生成 ASN/Shipment，
+        Packslip 里没有它们的页。逗号分隔；按基础 PO 匹配。留空 = 不排除。
+      </small>
+    </label>
+
+    <label>
       操作者
       <input type="text" name="actor" value="{{ user.display_name if auth_enabled and user else 'web-user' }}">
     </label>

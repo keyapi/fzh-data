@@ -22,6 +22,9 @@
     <tr><th>订单拆行 / 通途列数</th><td>{{ r.orders.rows }} / {{ r.orders.columns }}</td></tr>
     <tr><th>1:1 校验</th><td class="{{ 'ok' if r.one_to_one.ok else 'bad' }}">{{ r.one_to_one.pdf_pages }} 页 = {{ r.one_to_one.order_rows }} 行</td></tr>
     <tr><th>join 未匹配</th><td class="{{ 'bad' if r.join.unmatched else 'ok' }}">{{ r.join.unmatched }}</td></tr>
+    {% if r.exclude and r.exclude.rows %}
+    <tr><th>排除 PO</th><td>{{ r.exclude.rows }} 行（{{ r.exclude.pos|join(', ') }}）不参与出件</td></tr>
+    {% endif %}
     {% if r.split.enabled %}
     <tr><th>无货拆分</th><td>有货 {{ r.split.in_stock_pages }} 页 / 无货 {{ r.split.no_stock_pages }} 页（{{ r.split.note }}）</td></tr>
     {% endif %}

@@ -650,6 +650,16 @@ uv run pytest tests/ -q
     从 label PDF 和背贴 PDF 各抽一份、按同序输出，并断言两份的 PO/Line 序列一致。
     2026-11-20 已按此生成 `11.16 未揽收重做 5个包裹 label+packing` + `...背贴` 两份。
 
+54. **没有 ASN 的 PO 用 `exclude_pos`，不要重跑预检**（2026-11-30）：
+    SPS 因 **PO Box 地址** 等原因建不出 ASN/Shipment 时，该 PO 在 Packslip 里没有页，
+    直接「继续生成发货文件」会在 `len(df_pdf) != len(df_order)` 的 1:1 校验处失败。
+    网页「继续生成发货文件 / 新建任务」现在有「排除 PO」输入框，API 传
+    `exclude_pos=PO1,PO2`；`service.run_job` 会在 1:1 前按**基础 PO**（兼容 `-N`）剔除，
+    报告里给出 `report.exclude`。排除项若仍在 Packslip 中出现会报 `exclude_in_packslip`
+    直接中止（说明它其实有 ASN）。**不要再为了一个 PO 重跑整批预检**；
+    被排除的 PO 仍要在 Notion 登记（PO Box 用备注 `【PO BOX 地址 · 特殊标记】`）。
+    实例：20261130 批 71 PO，138500005 无货、138468531 PO Box，最后 69 PO 出件。
+
 ## 8. 数量对账口径
 
 ### 8.1 库存预检（步骤 0）

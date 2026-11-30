@@ -96,11 +96,12 @@ curl -sS -X POST "$BASE/api/v1/checks" -H "$H" \
 curl -sS "$BASE/api/v1/jobs/<job_id>" -H "$H"
 curl -sS -OJ "$BASE/api/v1/artifacts/<artifact_id>/download" -H "$H"
 
-# 3) 继续出件（只传 Packslip PDF；补发时带 reorder）
+# 3) 继续出件（只传 Packslip PDF；补发时带 reorder；无 ASN 的 PO 用 exclude_pos）
 curl -sS -X POST "$BASE/api/v1/jobs/<check_job_id>/fulfill" -H "$H" \
-  -F "packslip=@Packslip 美中 xN.pdf" -F "reorder=137924672,137940567"
+  -F "packslip=@Packslip 美中 xN.pdf" -F "reorder=137924672,137940567" \
+  -F "exclude_pos=138468531"
 
-# 或一次到位：POST /api/v1/jobs（order_csv + packslip）
+# 或一次到位：POST /api/v1/jobs（order_csv + packslip），同样可带 exclude_pos
 ```
 
 - scope：`check` / `fulfill` / `read`；建 Key 见 `AGENT_HANDOFF.md` §4.5。
@@ -109,6 +110,10 @@ curl -sS -X POST "$BASE/api/v1/jobs/<check_job_id>/fulfill" -H "$H" \
 - 网络错误可安全重试：带 `Idempotency-Key`，同 key 同输入会重放原响应。
 - 补发 `-N` 由服务端登记分配（`order_number_usage`），**不要手改 CSV**；
   冲突返回 `409 reorder_conflict`（换后缀或先查已用号）。
+- **没有 ASN/Shipment 的 PO 用 `exclude_pos` 排除**（SPS 因 PO Box 等报错建不出 ASN，
+  Packslip 里没有它的页）：网页「继续生成发货文件 / 新建任务」有「排除 PO」输入框，
+  API 传 `exclude_pos=PO1,PO2`。它会在 1:1 校验前把这些 PO 从 checked CSV 去掉，
+  **不要为此重跑库存预检**；这些 PO 仍要按特殊原因登记 Notion。
 - OpenAPI：`https://api.vilavi.cn/pb/api/docs`。
 - **先探活**：`GET $BASE/api/v1/healthz` 必须是 JSON `{"status":"ok"}`。若返回钉钉登录 HTML，
   镜像还没有 `/api/v1`（未合并 PR ≠ 已部署）。那时不要扫码，改走签会话 cookie 的

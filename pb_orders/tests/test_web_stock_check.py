@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from conftest import PAGES, write_packslip_pdf
 from web import storage
 
 CHECK_COLUMNS = [
@@ -313,6 +314,28 @@ def test_continue_to_fulfillment_reuses_checked_csv(client, pb_env):
     checked_path = storage.resolve_artifact_path(client.settings.artifacts_dir, checked["rel_path"])
     copied = client.settings.inputs_dir / fulfill_job / storage.ORDER_NAME
     assert copied.read_bytes() == checked_path.read_bytes()
+
+
+def test_fulfill_exclude_pos_field(client, pb_env):
+    resp = upload_check(client, pb_env.csv, no_stock="")
+    check_job = resp.headers["location"].rsplit("/", 1)[-1]
+    pdf2 = write_packslip_pdf(pb_env.tmp / "Packslip 美中 x2 20260921.pdf", pages=PAGES[:2])
+
+    csrf = client.cookies.get("pb_orders_csrf")
+    with open(pdf2, "rb") as fh:
+        started = client.post(
+            f"/jobs/{check_job}/fulfill",
+            files={"packslip": ("Packslip 美中 x2 20260921.pdf", fh, "application/pdf")},
+            data={"csrf": csrf, "actor": "tester", "exclude_pos": "137943091"},
+            follow_redirects=False,
+        )
+    assert started.status_code == 303
+    fulfill_job = started.headers["location"].rsplit("/", 1)[-1]
+    job = client.repo.get_job(fulfill_job)
+    assert job["status"] == "succeeded", job.get("error")
+    assert job["exclude_pos_list"] == ["137943091"]
+    assert job["report"]["exclude"]["rows"] == 1
+    assert job["report"]["one_to_one"]["order_rows"] == 2
 
 
 def test_continue_page_missing_job_is_404(client, pb_env):

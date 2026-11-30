@@ -81,6 +81,8 @@ def _run_fulfillment(repo, job, settings, job_id, in_dir, work_dir):
         # 重复建单后缀：API 传 `PO=-N`，自动分配在 jobs_service 里已预留号段，
         # 显式后缀直接落进 xlsx。失败时预留保留，号不重用。
         reorder=job.get("reorder_list") or [],
+        # 没有 ASN/Shipment 的 PO（例如 PO Box 地址）：不参与出件。
+        exclude_pos=job.get("exclude_pos_list") or [],
     )
     result = service.run_job(
         # 磁盘名固定（见 storage 约定）。jobs.input_packslip/input_order

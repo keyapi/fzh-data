@@ -53,6 +53,7 @@ def _job_view(job: dict, repo: Repository, url: UrlFn, deduplicated: bool = Fals
         "input_order": job.get("input_order", ""),
         "source_job_id": job.get("source_job_id"),
         "reorder": job.get("reorder_list") or [],
+        "exclude_pos": job.get("exclude_pos_list") or [],
         "report": job.get("report"),
         "error": job.get("error"),
         "artifacts": [_artifact_view(a, url) for a in repo.list_artifacts(job["id"])],
@@ -141,6 +142,7 @@ def build_api_router(settings: Settings, repo: Repository, enqueue: Callable[[st
         no_stock_note: str = Form(""),
         reorder: str = Form(""),
         reorder_map: str = Form(""),
+        exclude_pos: str = Form(""),
         validate_only: bool = Form(False),
         allow_unmatched: bool = Form(False),
         idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
@@ -151,7 +153,10 @@ def build_api_router(settings: Settings, repo: Repository, enqueue: Callable[[st
         pdf_hash = jobs_service.hash_upload(packslip)
         rmap = _json_form(reorder_map)
         sig = reorder + "|" + json.dumps(rmap, ensure_ascii=False, sort_keys=True)
-        fingerprint = jobs_service.make_fingerprint("fulfillment", no_stock, sig, [order_hash, pdf_hash])
+        exclude_sig = json.dumps(sorted(jobs_service.parse_po_list(exclude_pos)), ensure_ascii=False)
+        fingerprint = jobs_service.make_fingerprint(
+            "fulfillment", no_stock, sig, [order_hash, pdf_hash], exclude_sig
+        )
         replay = _idem_lookup(principal, "jobs", idempotency_key, fingerprint)
         if replay:
             return JSONResponse(replay, status_code=200, headers={"Idempotent-Replayed": "true"})
@@ -163,7 +168,7 @@ def build_api_router(settings: Settings, repo: Repository, enqueue: Callable[[st
             job_id, _ = jobs_service.create_fulfillment_job(
                 settings, repo, order_csv, packslip, principal.display_name,
                 no_stock, no_stock_note, validate_only, allow_unmatched,
-                reorder, rmap, enqueue,
+                reorder, rmap, enqueue, exclude_raw=exclude_pos,
             )
         except jobs_service.JobServiceError as exc:
             raise ApiError(exc.status_code, exc.code, exc.message, exc.hint) from exc
@@ -177,6 +182,7 @@ def build_api_router(settings: Settings, repo: Repository, enqueue: Callable[[st
         packslip: UploadFile = File(...),
         reorder: str = Form(""),
         reorder_map: str = Form(""),
+        exclude_pos: str = Form(""),
         idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
         principal: Principal = Depends(principal_dep),
     ):
@@ -188,8 +194,9 @@ def build_api_router(settings: Settings, repo: Repository, enqueue: Callable[[st
         pdf_hash = jobs_service.hash_upload(packslip)
         rmap = _json_form(reorder_map)
         sig = reorder + "|" + json.dumps(rmap, ensure_ascii=False, sort_keys=True)
+        exclude_sig = json.dumps(sorted(jobs_service.parse_po_list(exclude_pos)), ensure_ascii=False)
         fingerprint = jobs_service.make_fingerprint(
-            "fulfillment-from-check", "", sig, [pdf_hash, checked["content_hash"]]
+            "fulfillment-from-check", "", sig, [pdf_hash, checked["content_hash"]], exclude_sig
         )
         replay = _idem_lookup(principal, "fulfill", idempotency_key, fingerprint)
         if replay:
@@ -201,7 +208,7 @@ def build_api_router(settings: Settings, repo: Repository, enqueue: Callable[[st
         try:
             job_id, _ = jobs_service.create_fulfillment_from_check(
                 settings, repo, check_job_id, packslip, principal.display_name,
-                reorder, rmap, enqueue,
+                reorder, rmap, enqueue, exclude_raw=exclude_pos,
             )
         except jobs_service.JobServiceError as exc:
             raise ApiError(exc.status_code, exc.code, exc.message, exc.hint) from exc
