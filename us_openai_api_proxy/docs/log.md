@@ -9,6 +9,10 @@ tags: [openai, api-proxy, changelog]
 
 > 此日志只记录可公开复用的结论。服务器、账号、授权材料、私有地址、订阅与访问凭据均不入库。
 
+## 2026-11-30
+
+- **新增** [reference/residential-exit-ssh-socks-mss.md](reference/residential-exit-ssh-socks-mss.md)：住宅出口作可控应急链路的架构与模板（Tailscale + 上海中转 `ssh -D` SOCKS + MSS clamp）。记录两层 TCP-over-TCP 下 TLS 大包被黑洞的定位方法（小请求正常、握手 `exit 35/000`）、MSS 1200 与目标机 Tailscale MTU 1200 的修复、以及 OpenClash 以隔离 select 组手动接入、不改共享默认路由的原则。真实主机/IP/端口/账号均用占位符。
+
 ## 2026-10-27
 
 - 处理办公室 WiFi 访问某境外 Windows Server RDP 不通：OpenClash 将目标匹配到默认代理出口，远端仅放行办公室直连 IP。按 Lesson 12 在自定义规则中加入目标 `IP-CIDR /32 → DIRECT`，备份后重启 OpenClash；RDP 协商恢复、HTTP 200、普通代理出口不变。

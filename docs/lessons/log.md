@@ -8,6 +8,10 @@ tags: [lessons, log]
 
 # 变更日志
 
+## 2026-11-30
+
+- **新增**: [antigravity-agy-remote-ssh.md](antigravity-agy-remote-ssh.md) — 一台 Windows 11 远程机上通过 SSH 驱动 Antigravity CLI `agy` 的实测记录。核心机理：agy 登录凭据在 Windows 凭据管理器（`LegacyGeneric:target=gemini:antigravity`），交互桌面会话可读、OpenSSH 非交互会话读不到（`cmdkey /list` = `* NONE *`），文件回退 `~/.gemini/antigravity-cli/antigravity-oauth-token` 又不存在 → SSH 直跑 `agy -p` 卡 OAuth 60s 超时。**已落地**方案 A：SSH 触发 `LogonType=Interactive` 的隐藏计划任务（`C:\AI\agy_chat.ps1` + `agy_chat.vbs` + 任务 `agy-ssh-chat`），agy 在桌面会话中自动登录，结果写文件回读；实测 `SSH-OK` 与中文提问返回主机名均 `exit=0`。同时纠正 agy 原调研两处：`sshd`/22 端口并非未监听（实测在听，本文即经此 SSH 写入）；SSH 里 `agy --resume -p` 并不能直接发消息（先卡认证）。附方案 B（文件版 token，后已落地）、Remote Control 与 ConversationService 的边界（后者不支持向已有会话追加消息）。同日另记「OpenSSH 半安装」事故：DISM 完成但需重启，重启后 Capability 变 Installed 而 sshd **服务被删且未重建**；用 `sc.exe create`（该版本无 `install-sshd.ps1`）重建并设为 Automatic，`sshd-boot-ensure` 自愈任务升级为「缺服务→注册→设自启→补防火墙→启动」，重启后待机验证 agy 任务桥仍返回 `POST-REBOOT-OK`。随后把 Credential Manager 里的 `gemini:antigravity` keyring blob（`{token:{access_token,refresh_token,...},auth_method,id_token_email,writer_id}`）原样导出为 `~/.gemini/antigravity-cli/antigravity-oauth-token`（ACL 仅 SYSTEM/Administrators/<user>），**SSH 非交互直跑 `agy -p hi` 与 `agy models` 均成功**（exit 0）——agy 远程使用不再依赖桌面登录，交互式任务桥降为备用；token 过期后的自动 refresh 是否写回文件列为观察项。
+
 ## 2026-09-20
 
 - **新增**: [../../chatgpt/](../../chatgpt/README.md) — **新建 `chatgpt/` 子项目**（OKF bundle：`docs/index.md` + `docs/log.md` + `docs/reference/`）。主题：ChatGPT 当 Agent 宿主的接入知识，后续 ChatGPT 相关工作都记到这里。**起因**：在 ChatGPT 智能体「新应用」弹窗里不知道怎么选身份验证，且误入「访问令牌/API 密钥 → 标头方案（持有者/基本/自定义标头）」这条死路。结论：**必须选 OAuth** —— FAC 只有 OAuth 2.0+PKCE，无静态 token 方案（选「无身份验证」实测 401）。本文档最初写在本目录下（`chatgpt-mcp-connector.md`），随子项目建立**已迁移**，避免两处说同一件事。
