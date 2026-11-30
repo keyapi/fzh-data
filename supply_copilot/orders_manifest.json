@@ -1,0 +1,34 @@
+{
+  "version": "orders-2026-11-22.1",
+  "as_of": "2026-11-22",
+  "generated_at": "2026-11-24T17:50:00+08:00",
+  "source": "EN DB direct export (tabTongtool Order/Item) 2026-11-10..2026-11-22 + orders_unified_20261111_v2",
+  "files": [
+    {
+      "name": "orders_unified.parquet",
+      "sha256": "f5a841a8d797f23030a2bab8c43d049f3edd463e2c3909774e10216a6a479144",
+      "bytes": 17274338,
+      "rows": 421291,
+      "date_min": "2022-12-20",
+      "date_max": "2026-11-22"
+    },
+    {
+      "name": "leadtime_snapshot_20261123.json",
+      "sha256": "8fe9dd4ae8f14e8feca005f2c1ee26458148c5ef5b1ccc683e27236b68d2e3af",
+      "bytes": 11271
+    },
+    {
+      "name": "po_tongtool_open_20261124.tsv",
+      "sha256": "4cd5c3a24cdcd56dfb89ae23bb83c8275bd07cdd3056ce3adfc7b92640a902a6",
+      "bytes": 9532,
+      "rows": 141
+    },
+    {
+      "name": "model_map_d5_v6_8_20261124.csv",
+      "sha256": "c87627cc2588898d04560bec158e14f0f84fc58aae8483857c698afe494e00f6",
+      "bytes": 105187,
+      "rows": 1749
+    }
+  ],
+  "notes": "最新订单明细（含历史 GS + EN 增量）；用于分析与预测，不直接下单。"
+}

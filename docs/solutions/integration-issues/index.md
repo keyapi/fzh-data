@@ -10,6 +10,7 @@ tags: [integration, solutions, index]
 
 | 日期 | 标题 | 文件 |
 |------|------|------|
+| 2026-11-24 | 赛狐官方 MCP 换协议——子账号 X-MCP-Key 开通 + 元工具发现目录（零副作用验证写能力） | [sellfox-mcp-subaccount-key-metatool-protocol.md](sellfox-mcp-subaccount-key-metatool-protocol.md) |
 | 2026-11-23 | Google 按具体 IP 判地区——日本节点仍跳 google.com.hk，换节点才有用（同 ASN 不同 IP 结论相反） | [google-geoip-per-ip-hk-redirect-node-selection.md](google-geoip-per-ip-hk-redirect-node-selection.md) |
 | 2026-11-19 | Amazon 结算报告 V1/V2 与 XML：旧格式会让 Tax/FBA 静默少算 | [amazon-settlement-v1-v2-flatfile.md](amazon-settlement-v1-v2-flatfile.md) |
 | 2026-11-19 | 账期币种匹配：全角括号与零宽字符让币种/汇率变空、人民币全 0 | [amazon-period-fx-currency-label-invisible-chars.md](amazon-period-fx-currency-label-invisible-chars.md) |
