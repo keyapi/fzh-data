@@ -150,6 +150,7 @@ systemctl restart systemd-resolved && resolvectl flush-caches
 - 本机时间线：2026-06-22 安装 1.98.4（dpkg 报错）；**2026-11-27 17:58:31** `apt-get install --only-upgrade tailscale` 升到 1.104.7；tailscaled 当前进程启动时间 **17:58:39**——升级重启 tailscaled 时重建了 netfilter 规则。
 - 保留日志只到 11/28，无法证明升级前 tailscaled 是否在运行、规则是否已生效；**更可能是规则早就存在、但当时 tailscaled 未运行/未启用 netfilter**，而不是「坏过又自己修好」。本机没有发现任何历史手工修复痕迹。
 - 结论：升级本身不是引入规则，而是**重启/重建规则把长期潜伏的冲突激活了**。
+- 反证：同一台 Vultr 主机（Tailscale 1.104.5）也有完全相同的 `ts-input` DROP 规则，但其 DNS（`108.61.10.10`/`1.1.1.1`）与 metadata（`169.254.169.254`）都不在 `100.64.0.0/10`，drop 计数只有约 20 包、无任何影响——说明问题在 **CIDR 重叠**，不是「升级 Tailscale 本身」。
 
 ### 6.2 如何避免复发
 
