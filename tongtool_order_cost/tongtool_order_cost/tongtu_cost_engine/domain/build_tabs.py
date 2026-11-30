@@ -317,6 +317,21 @@ def _load_attr_master(path: Path) -> dict[str, dict]:
     return out
 
 
+def _load_us_zip_zone(path: Path) -> dict[str, str]:
+    """邮编前3位 → 美国分区（Colab 4.1.1：和财务部共享/美国UPS邮编分区 展开）。"""
+    if not path.exists():
+        return {}
+    df = pd.read_csv(path, dtype=str, low_memory=False, keep_default_na=False)
+    df.columns = [c.lstrip("﻿") for c in df.columns]
+    out: dict[str, str] = {}
+    for r in df.to_dict("records"):
+        z = _text(r.get("美国邮编前3位")).zfill(3)
+        q = _text(r.get("美国分区"))
+        if z and q:
+            out[z] = q
+    return out
+
+
 def _old_index(path: Path | None) -> dict[str, dict]:
     if not path or not path.exists():
         return {}
@@ -460,6 +475,7 @@ def _build_self_rows(
     attr_master: Mapping[tuple[str, str], dict],
     whole_relations: Mapping[str, str] | None = None,
     branch_coeffs: Mapping[str, float] | None = None,
+    us_zone: Mapping[str, str] | None = None,
 ) -> tuple[list[dict], list[dict], dict]:
     if len(shadow.detail_rows) != len(phase2.rows):
         raise ValueError(
@@ -476,6 +492,7 @@ def _build_self_rows(
     unmapped_wh: Counter = Counter()
     attr_misses: Counter = Counter()
     fx_misses: Counter = Counter()
+    us_zone_misses = 0
 
     for detail, p2 in zip(shadow.detail_rows, phase2.rows):
         out = {c: "" for c in SELF166_COLUMNS}
@@ -594,6 +611,13 @@ def _build_self_rows(
             _text(detail.get("邮编"))[:3]
             if _text(detail.get("国家/地区")).upper() == "US" else ""
         )
+        # 美国分区：按邮编前3位查映射（Colab 4.1.1），覆盖继承值
+        if out["美国邮编前3位"]:
+            _zone = (us_zone or {}).get(out["美国邮编前3位"].zfill(3))
+            if _zone:
+                out["美国分区"] = _zone
+            else:
+                us_zone_misses += 1
 
         # 合并元数据
         platform = _text(detail.get("平台SKU"))
@@ -707,6 +731,7 @@ def _build_self_rows(
         "merged_rows": sum(1 for r in rows if r.get("需要合并") == "TRUE"),
         "unmapped_warehouses": dict(unmapped_wh),
         "fx_misses": dict(fx_misses),
+        "us_zone_misses": us_zone_misses,
         "attr_misses": dict(attr_misses),
         "cost_blocked": sum(1 for r in rows if not r.get("cost_status") == "ok"),
     }
@@ -1208,6 +1233,7 @@ def build_order_tabs(
     fx = _load_fx(fx_path)
     sources = _load_wh_sources(wh_sources)
     master = _load_attr_master(attr_master)
+    us_zone = _load_us_zip_zone(out / "us_zip_zone.csv")
     old = _old_index(old_wb if old_wb.exists() else None)
     resolver = EnResolver.from_items_csv(ref_map)
     bom_index = load_bom_cost(bom)
@@ -1231,6 +1257,7 @@ def build_order_tabs(
         shadow, phase2, raw, fx, sources, resolver, bom_index, old, master,
         whole_relations=_load_whole_relations(root / "config" / "whole_component_relations.csv"),
         branch_coeffs=_load_branch_coeffs(root / "config" / "branch_processing_coefficient_policy.csv"),
+        us_zone=us_zone,
     )
     self_df = pd.DataFrame(self_rows, columns=list(SELF166_COLUMNS))
     self_csv = out_dir / f"self_build_{month}.csv"
@@ -1411,6 +1438,12 @@ def build_order_tabs(
             vals = pd.to_numeric(raw[col], errors="coerce")
             bad_num += int((~vals.map(lambda x: x is not None and math.isfinite(float(x)))).sum())
     add("数值非有限=0", bad_num == 0, f"非有限/不可解析 {bad_num} 个")
+    _us_zone_miss = self_stats.get("us_zone_misses", 0)
+    assertions.append({
+        "name": "美国分区未匹配（US）",
+        "status": "warn" if _us_zone_miss else "pass",
+        "detail": f"{_us_zone_miss} 行 US 邮编前3位未命中 美国UPS邮编分区 映射",
+    })
     assertions.append({
         "name": "作废原单标记已加载",
         "status": "pass" if flags.exists() else "warn",
@@ -1485,6 +1518,7 @@ def build_order_tabs(
                  "bom_borrow_overrides": root / "config" / "finished_bom_borrow_overrides.csv",
                  "wh_map": wh_map, "fx": fx_path, "wh_sources": wh_sources,
                  "attr_master": attr_master, "old_writeback": old_wb,
+                 "us_zip_zone": out / "us_zip_zone.csv",
                  "fba_gs": gs_path, "fba_shadow": shadow_path,
              }.items()}}
     parity = _parity(month, out, self_rows, fba_rows, merged_rows)
@@ -1512,6 +1546,7 @@ def build_order_tabs(
                 "raw": raw_path, "ref_map": ref_map, "en_items": en_items,
                 "flags": flags, "bom": bom, "wh_map": wh_map, "fx": fx_path,
                 "wh_sources": wh_sources, "special_orders": special_path,
+                "us_zip_zone": out / "us_zip_zone.csv",
             }.items()
         },
     }

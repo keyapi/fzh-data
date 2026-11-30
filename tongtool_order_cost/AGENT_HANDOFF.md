@@ -50,6 +50,7 @@ lookup_tongtool_sku.py <SKU...>             # 主档是否存在
 | `scripts/run_audit_170.py` | 1.7.0 特殊规则审计 CLI |
 | `scripts/fetch_month_orders.py` | 导出源表 `YYYY年M月订单`/`FBA订单` → `raw_<月>.csv`/`raw_fba_<月>.csv` + manifest |
 | `scripts/fetch_fx_rates.py` | GS `和财务部共享/汇率` 按月导出 |
+| `scripts/fetch_us_zip_zone.py` | GS `和财务部共享/美国UPS邮编分区` → `out/us_zip_zone.csv`（邮编前3位→美国分区，展开 a-b/& 区间；Colab 4.1.1） |
 | `scripts/fetch_special_orders.py` | 从 ws `处理特殊订单` 导出删除清单；`build-order-tabs` 默认自动应用（`--require-special-orders` 缺失即失败） |
 | `scripts/check_warehouse_map.py` | raw 发货仓库 vs `wh_map.tsv` 覆盖检查 |
 | `scripts/fetch_warehouse_cost_sources.py` | 仓库 → 成本来源编码映射导出（GS） |
@@ -299,3 +300,7 @@ uv run python -m tongtool_order_cost.tongtu_cost_engine.cli build-order-tabs --m
 - **静默源坑（已修）**：`build-order-tabs` 的 EN 默认曾固定找 `en_items_all_089.csv`，不带 `--en-items` 会
   **静默用错月份 EN**（10 月曾致 5 行组件阻断、2 单拆错、self 6236→6238）。已改为优先取
   `en_items_all_<月>.csv`（8/9 月本就该用 089，不受影响）。
+- **美国分区（Colab 4.1.1，2026-11-29 已移植）**：`fetch_us_zip_zone.py` 把 GS `美国UPS邮编分区`
+  展开成 `out/us_zip_zone.csv`（邮编前3位→分区）；`build_tabs` 对 US 行按邮编前3位填 `美国分区`（覆盖旧继承）。
+  `美国邮编前3位` 本就有（邮编[:3]）。门禁 `美国分区未匹配（US）` 为 warn（202610 仅 3 行/2 个新邮编未命中）。
+  注：GS 当前不可达时，`out/us_zip_zone.csv` 可由历史备份反推（848 个前缀，0 冲突，覆盖 4857/4860）。

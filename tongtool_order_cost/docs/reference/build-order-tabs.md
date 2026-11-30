@@ -46,6 +46,7 @@ uv run python -m tongtool_order_cost.tongtu_cost_engine.cli build-order-tabs \
 | BOM 成本 | `out/bom_cost_product_with_disabled.csv`（1104，含 disabled） | 四列成本/头程/valuation；`with_kits` 仅作套件对账。来源：`BOM Cost List V2`，filters `item_group=产品`、`show_disabled=1`、`show_ref_code=0`、`sum_columns_at_end=1`、`pllc_sfg_missing_use_cover=0`、`simplified_column_view=0`、`ignore_prepared_report=1`；按 `item_fg` 唯一 |
 | 仓库分类 | `out/snapshots/<月>/wh_map.tsv` | 仓库 → USNJ/USTX/PL/FBA/海外仓 |
 | 汇率 | `out/fx_<月>.csv` | `scripts/fetch_fx_rates.py` 导出 |
+| 美国分区 | `out/us_zip_zone.csv` | `scripts/fetch_us_zip_zone.py`（GS `美国UPS邮编分区` 展开为 邮编前3位→分区，Colab 4.1.1）；US 行按 `邮编[:3]` 填 `美国分区` |
 | 仓库成本来源 | `out/warehouse_cost_sources.tsv` | `scripts/fetch_warehouse_cost_sources.py` 导出 |
 | 产品主数据（可选） | `out/product_attributes.tsv` | `scripts/build_product_attribute_master.py` 抽取历史属性 |
 | GS FBA 销量表 | `out/raw_fba_<月>.csv` | 源表由 `scripts/fetch_month_orders.py --kind fba` 导出；站点/MSKU/SKU/订单数量/销量/销售额 |
@@ -80,7 +81,8 @@ uv run python -m tongtool_order_cost.tongtu_cost_engine.cli build-order-tabs \
    `品类尺寸面料编码` = **EN 物料号 `item_fg`**（不再拼 Colab 旧键）；
    面料/尺寸/有无扣/带*尺寸/尺寸先大后小 优先从 BOM `item_zlmb_name` 解析；
    `品类编码/品类尺寸编码/材料编码/美版5尺寸` 从产品主数据兜底；
-   `当月是否新品/产品发售日期/运营人员/美国分区/海外仓_USHWC` 从旧写回同键行继承。
+   `当月是否新品/产品发售日期/运营人员/海外仓_USHWC` 从旧写回同键行继承；
+   `美国分区` 由 `out/us_zip_zone.csv` 按邮编前3位计算（未命中则保留继承值，并计入 warn）。
 
 ### 成本列一致性（2026-11-10 修订）
 
@@ -156,7 +158,8 @@ uv run python -m tongtool_order_cost.tongtu_cost_engine.cli build-order-tabs \
   待写 CSV 的 sha256 必须与 manifest `outputs_sha256` 一致（`--local` 派生表除外）；
   构建输入（raw/EN/ref/flags/BOM/仓库/汇率/特殊订单）的 sha256 必须与 manifest `inputs_sha256` 一致；
   self/FBA 键集合漂移默认 fail（`--allow-key-drift` 才放行）；回读错误返回非零并停止后续表。
-- **输入绑定**：manifest `inputs_sha256` 记录 raw/EN/ref/flags/BOM/仓库/汇率/特殊订单哈希，便于追溯。
+- **输入绑定**：manifest `inputs_sha256` 记录 raw/EN/ref/flags/BOM/仓库/汇率/特殊订单/美国分区 哈希，便于追溯。
+- **待确认（warn，不阻断）**：US 行 `美国邮编前3位` 未命中 `out/us_zip_zone.csv`（202610 仅 3 行/2 个新前缀）。
 - **待确认（warn，不阻断）**：皮壳非组件行有成本但目的地加工=0（默认排除 allowlist
   `config/known_zero_processing_allowlist.csv`）。
 - **待确认（warn，不阻断）**：皮壳非组件行 `皮壳成本=0` 但 `1件产品成本>0`（疑似成品 BOM `bom_fg` 缺失，

@@ -52,7 +52,8 @@ tags: [tongtu, colab, parity, build-order-tabs, split-merge]
   `raw_<月>_filtered.csv`。
 - 汇率（4.1.0）：`scripts/fetch_fx_rates.py`；不能用 raw 的 `售价(人民币)/售价` 替代（GBP 不一致）。
 - 仓库映射：`scripts/check_warehouse_map.py`；仓库成本来源：`scripts/fetch_warehouse_cost_sources.py`。
-- 不移植：4.1.1/4.1.2（尾程分区/州名）、4.3.0.2.9（麻将×3）、4.5.2（无海外仓）、4.5.3/4.5.4/4.9（运营人员，非成本）。
+- 美国分区（4.1.1 前半）：已移植（2026-11-29）`scripts/fetch_us_zip_zone.py` + build 填 `美国分区`。
+- 不移植：4.1.1 的「007/008 区 153+ 纸箱 $2.5」、4.1.2（州名缩写）、4.3.0.2.9（麻将×3）、4.5.2（无海外仓）、4.5.3/4.5.4/4.9（运营人员，非成本）。
 
 ### 关键数字（202608）
 
