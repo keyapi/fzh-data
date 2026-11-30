@@ -115,7 +115,7 @@ netsh interface ipv4 set subinterface "Tailscale" mtu=1200 store=persistent
 iifname != "tailscale0" ip saddr 100.64.0.0/10 ... drop
 ```
 
-它用来丢弃非 Tailscale 接口上源地址属于 CGNAT 段的伪造包。但阿里云的内网 DNS（`100.100.2.136`、`100.100.2.138`）和元数据服务（`100.100.100.200`）**正好落在 `100.64.0.0/10` 内**：请求能发出去，回包从 eth0 进来时被这条规则丢掉。所以 iptables 上看不到任何拦截，DNS 却完全不可用；生产机若没装 Tailscale 则不受影响。
+它用来丢弃非 Tailscale 接口上源地址属于 CGNAT 段的伪造包。但阿里云的内网 DNS（`100.100.2.136`、`100.100.2.138`）、apt 镜像（`100.100.2.148`、`100.100.2.158`）和元数据服务（`100.100.100.200`）**正好落在 `100.64.0.0/10` 内**：请求能发出去，回包从 eth0 进来时被这条规则丢掉。所以 iptables 上看不到任何拦截，DNS 却完全不可用；生产机若没装 Tailscale 则不受影响。
 
 **判断证据**：
 
@@ -128,7 +128,8 @@ iifname != "tailscale0" ip saddr 100.64.0.0/10 ... drop
 **修复**（只放行需要的阿里云内网地址，不整段放行 100.64/10）：
 
 ```bash
-for ip in 100.100.2.136 100.100.2.138 100.100.100.200; do
+# 100.100.2.0/24 同时覆盖内网 DNS(.136/.138) 与 apt 镜像(.148/.158)
+for ip in 100.100.2.0/24 100.100.100.200/32; do
   nft list chain ip filter ts-input | grep -q "ip saddr $ip accept" || \
     nft insert rule ip filter ts-input iifname != "tailscale0" ip saddr "$ip" accept
 done
