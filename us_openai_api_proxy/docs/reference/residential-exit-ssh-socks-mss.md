@@ -142,7 +142,7 @@ systemctl restart systemd-resolved && resolvectl flush-caches
 2. `tailscale-aliyun-dns-allow.service`（oneshot，`After=tailscaled.service`）+ `tailscaled.service.d/ExecStartPost` 调用该脚本；
 3. 同服务加 15 分钟 systemd timer，防止 `tailscale up` 等操作重建链。
 
-修复后验证：`getent hosts github.com` <1ms、`curl https://github.com` 200、`dig @100.100.2.136` NOERROR、元数据 `100.100.100.200` 可访问。**注意：这类冲突与「阿里云封号/封网」无关，先查 Tailscale 的 nftables 规则再怀疑运营商。**
+修复后验证：`getent hosts github.com` <1ms、`curl https://github.com` 能完成 DNS 与 TLS 连接（HTTP 状态可能是 **200 或 403**；403 是 GitHub 对裸 curl 的反爬，不代表网络故障）、`dig @100.100.2.136` NOERROR、元数据 `100.100.100.200` 可访问。**注意：这类冲突与「阿里云封号/封网」无关，先查 Tailscale 的 nftables 规则再怀疑运营商。**
 
 ### 6.1 为什么升级/重启后才出现？是不是之前自己好了？
 
