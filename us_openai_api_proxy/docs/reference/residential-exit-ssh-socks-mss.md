@@ -104,3 +104,40 @@ netsh interface ipv4 set subinterface "Tailscale" mtu=1200 store=persistent
 ## 5. 变更记录
 
 - 2026-11-23 ~ 11-30：完成「上海中转 `ssh -D` → 境外住宅 Windows」链路；定位并修复 TLS 偶断（MSS 1200 + 目标机 Tailscale MTU 1200）；OpenClash 以隔离 select 组接入，未改共享默认路由。
+
+## 6. 附带踩坑：Tailscale 与阿里云内网 DNS 的 `100.64.0.0/10` 冲突
+
+**现象**：阿里云 ECS 上装了 Tailscale 后，某天开始 `git push` / `apt` / `curl` 全部报 `Temporary failure in name resolution`；但公网 DNS（如 `223.5.5.5`）直接 `dig` 正常、GitHub 用 IP+SNI 也能通。`systemd-resolved` 日志反复刷 `Using degraded feature set UDP instead of TCP ... 100.100.2.136`。
+
+**根因**：Tailscale 会创建 nftables 链 `ip filter ts-input`，其中有一条：
+
+```text
+iifname != "tailscale0" ip saddr 100.64.0.0/10 ... drop
+```
+
+它用来丢弃非 Tailscale 接口上源地址属于 CGNAT 段的伪造包。但阿里云的内网 DNS（`100.100.2.136`、`100.100.2.138`）和元数据服务（`100.100.100.200`）**正好落在 `100.64.0.0/10` 内**：请求能发出去，回包从 eth0 进来时被这条规则丢掉。所以 iptables 上看不到任何拦截，DNS 却完全不可用；生产机若没装 Tailscale 则不受影响。
+
+**判断证据**：
+
+- `dig @100.100.2.136 baidu.com` 超时、`ping 100.100.2.136` 100% 丢包；
+- `dig @223.5.5.5 baidu.com` 正常；
+- `nft -a list chain ip filter ts-input` 中上述 drop 规则计数器持续增长（示例：15 万包 / 11 MB）；
+- 在 drop 前插入 accept 后，`dig`/`getent`/`curl` 立即恢复。
+
+**修复**（只放行需要的阿里云内网地址，不整段放行 100.64/10）：
+
+```bash
+for ip in 100.100.2.136 100.100.2.138 100.100.100.200; do
+  nft list chain ip filter ts-input | grep -q "ip saddr $ip accept" || \
+    nft insert rule ip filter ts-input iifname != "tailscale0" ip saddr "$ip" accept
+done
+systemctl restart systemd-resolved && resolvectl flush-caches
+```
+
+**持久化**：Tailscale 重建规则时会丢掉手工插入的 accept。用三层兜底：
+
+1. 脚本 `/usr/local/sbin/fix-tailscale-aliyun-dns.sh`（幂等插入上述规则，等待 `ts-input` 链出现）；
+2. `tailscale-aliyun-dns-allow.service`（oneshot，`After=tailscaled.service`）+ `tailscaled.service.d/ExecStartPost` 调用该脚本；
+3. 同服务加 15 分钟 systemd timer，防止 `tailscale up` 等操作重建链。
+
+修复后验证：`getent hosts github.com` <1ms、`curl https://github.com` 200、`dig @100.100.2.136` NOERROR、元数据 `100.100.100.200` 可访问。**注意：这类冲突与「阿里云封号/封网」无关，先查 Tailscale 的 nftables 规则再怀疑运营商。**

@@ -12,6 +12,7 @@ tags: [openai, api-proxy, changelog]
 ## 2026-11-30
 
 - **新增** [reference/residential-exit-ssh-socks-mss.md](reference/residential-exit-ssh-socks-mss.md)：住宅出口作可控应急链路的架构与模板（Tailscale + 上海中转 `ssh -D` SOCKS + MSS clamp）。记录两层 TCP-over-TCP 下 TLS 大包被黑洞的定位方法（小请求正常、握手 `exit 35/000`）、MSS 1200 与目标机 Tailscale MTU 1200 的修复、以及 OpenClash 以隔离 select 组手动接入、不改共享默认路由的原则。真实主机/IP/端口/账号均用占位符。
+- **排障** 同篇补充「Tailscale 与阿里云内网 DNS 的 `100.64.0.0/10` 冲突」：Tailscale 的 `ts-input` 链会丢弃非 `tailscale0` 接口上源地址属于 100.64/10 的包，而阿里云 DNS（100.100.2.136/138）与元数据（100.100.100.200）正在该段内 → 解析超时但公网 DNS/直连 IP 正常。已用「幂等 nft accept + oneshot service + tailscaled ExecStartPost + 15 分钟 timer」持久化修复，并记录判断证据与验证方法。
 
 ## 2026-10-27
 
