@@ -420,6 +420,20 @@ frappe.db.rollback()
 
 → **确实是两套计价代码**（同一份 BOM 数据源/同一套列映射，但金额计算与门控是两份）。这正是「维护 2 套代码」的现状来源。
 
+**具体哪些共享、哪些重复：**
+
+| 关注点 | 是否共享 | 落点 |
+|---|---|---|
+| 通途SKU → EN 物料 | ✅ 共享 | `OrderSyncService._find_erp_item_by_tongtool_sku`（列表经 `_find_erp_item_by_tongtool_sku_sync` 调同一个） |
+| BOM 成本表加载/命中 | ✅ 共享 | `_load_bom_cost_data`（`item_fg` 命中） |
+| 仓库 → 抽哪一列 | ✅ 共享 | `_get_warehouse_cost_config`（`Tongtu Shipping Warehouse`） |
+| 绍兴总成本兜底 | ✅ 共享 | `sx_cost_fallback.resolve_sx_cost_all / is_sx_total_path / scale_sx_value` |
+| 数字尾缀 `-N` + 拆单 1/N 系数 | ✅ 共享 | `split_package_factor.split_sku_suffix / resolve_split_package_factor`（→ `Item Customer Detail`） |
+| **组件尾缀 `-Cover/-Foam/-PPCotton` 判定** | ❌ 重复（两份内联 `in sku.upper()`） | 两个成本函数各写一遍 |
+| **三档×后缀的金额矩阵（取哪三列、头程差额、加工置 0 等）** | ❌ 重复（两份手抄） | `_update_order_item_cost_from_bom` vs `_calculate_single_item_cost` |
+
+→ 即：你最关心的「关联 EN 物料 / BOM 成本表 / 数字尾缀系数」**已经是单一来源**；真正重复、也是这次 bug 藏身处的是**最后那段「组件尾缀判定 + 三成本金额矩阵」**。把它抽成一个共享函数，两条链都调，即可「只维护一套」。
+
 ### 11.2 回归时间线（`git blame` / `git log`，生产 HEAD `0c4adf9`）
 
 | 日期 | 提交 | 影响 |
@@ -440,11 +454,16 @@ frappe.db.rollback()
 - 行上 `split_package_factor_status=warehouse_unknown`、`refresh=warehouse_unconfirmed`、`shipping_method`/三成本全空。
 - 叠加第二道门控：该 SKU 在 `Item Customer Detail` 有 `美国公司=0.0`、`欧洲公司=0.0` 两行 → `parse_factor(0.0)` **非法** → 即使仓库确证也会 `invalid_factor`。
 
+> **注意：「仓库未被确证」≠「仓库没登记」。** `美中-FZH-DANEEY` **已登记且配好列**（实测 `_get_warehouse_cost_config` 返回 class `USTX美中分公司`，非空）。`resolve_warehouse_evidence` 要的是**这条明细的仓库有可信来源**：要么 `goods_detail_id` 能在原始 `orderDetails.warehouseName` 找到、要么持久化了 `warehouse_source=line_explicit`。Cost Review 子表只有 `warehouse_name` 本值、既无 `warehouse_source` 字段也无原始订单行 → 被判「无法证实」而拒绝使用。这是**证据来源缺失**，不是配置缺失。
+
 **这两条都是「门控误伤普通 Cost Review 行」，不是缺成本数据**：同一 SKU/仓库用列表口径算，结果正常 —— `绍兴发货方式=半成品`、`绍兴发货成本=96.3160`、`头程=22.9500`、`加工=36.0963`（`fg51.244+bcp45.072=96.316`；`bcpF 22.95`；`美中加工 36.096`）。即**成本是对的，被单据链的拆单系数门控挡住了**。
 
 ### 11.4 为什么 `-FOAM` 头程会是负数？
 
-公式是 `头程 = 成品头程(cp) − 皮壳头程(pk)`（半成品档用 `bcp − pk`），用来剥离「已经算在皮壳里的那段头程」。**只要某物料的成品头程 < 皮壳头程，差额就为负。** 实测 BOM 4086 行里，**有 27 行的 `头程成品运费 < 头程皮壳运费`（且两者都 > 0，美东/美中/波兰三个地区都是这同一批 27 行）** —— 即真实存在「成品头程没维护全 / 结构上小于皮壳」的物料，按公式算 `-FOAM` 差额天然为负。
+公式是 `头程 = 成品头程(cp) − 皮壳头程(pk)`（半成品档用 `bcp − pk`），用来剥离「已经算在皮壳里的那段头程」。**只要某物料的成品头程 < 皮壳头程，差额就为负。**
+
+**实测（回 BOM 成本表逐行核实，2026-11-30）**：按 `item_fg` **去重后只有 10 个物料** 出现「头程成品 < 头程皮壳」（两者都 > 0；原始含重复客户码的行计数为 27，是同一批物料的多行）。其中 **只有 1 个是「成品」档**——`KS0149-WYB-40-WHITE`（皮壳头程 17.056 > 成品头程 8.200，作 `-FOAM` 时差额 = −8.856）；其余 9 个是「皮壳」档（皮壳档不消费 `cp−pk` 差额）。
+- 结论修正：这是**真实存在但很窄**的 BOM 数据现象（多为成品头程未维护/偏小，如 `KS0522-XER-100x40x35-PINK` pk=126.28 vs cp=6.56）；**只有成品/半成品档的 `-FOAM` 才会把差额算成负**，去重后当前只命中 1 个物料。所以「一般不会为负」基本成立，但确实存在。
 - 列表 `_calculate_single_item_cost`：`max(0, cp−pk)`，**截断为 0**（不出现负头程）。
 - 单据 `_update_order_item_cost_from_bom`：`flt(cp−pk,...)`，**写入负值**。
 - canon `PRICE-008` 倾向「负成本=数据错误，阻断暴露」而非静默清零。三者需业务拍板统一（**本次不改**）。
