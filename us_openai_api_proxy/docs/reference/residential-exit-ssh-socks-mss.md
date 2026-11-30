@@ -1,0 +1,106 @@
+---
+okf: v0.1
+type: Reference
+title: 住宅出口作可控应急链路：Tailscale + SSH SOCKS + MSS clamp
+description: 用一台境外住宅 Windows 主机作为备用出口的架构、systemd 模板、MTU/TCP-over-TCP 排错与验证方法（主机/IP/账号全部占位符）
+tags: [tailscale, ssh, socks5, mss, mtu, egress, openclash, emergency]
+---
+
+# 住宅出口作可控应急链路：Tailscale + SSH SOCKS + MSS clamp
+
+> **适用**：需要一条与商用机场独立、出口 IP 为境外住宅宽带的备用出国链路；日常仍以机场/主出口为主。
+> **边界**：本文只写架构与命令模板。真实主机、Tailscale 地址、SSH 密钥、账号与端口一律用占位符；共享路由器改动需先征得同意。
+
+---
+
+## 1. 拓扑
+
+```text
+北京办公客户端
+  └─ Clash（本地/OpenClash，可选）
+       └─ 上海中转服务器（Tailscale 100.x）      ← 运行 ssh -D，提供 SOCKS
+            └─ Tailscale（加密隧道）
+                 └─ 境外住宅 Windows 主机（Tailscale 100.x）
+                      └─ 当地住宅宽带 → Internet
+```
+
+- 出口身份是**境外住宅宽带 IP**，不是机房/机场；
+- 上海中转的作用是把「办公网 → 境外」拆成两段较稳的连接，并作为 SOCKS 服务端；
+- 链路本质是 **SOCKS over SSH over Tailscale**，即双层 TCP-over-TCP，MTU/重传行为要专门处理。
+
+## 2. 部署模板
+
+### 2.1 上海中转：systemd 常驻 `ssh -D`
+
+```ini
+# /etc/systemd/system/<unit>.service
+[Unit]
+Description=SSH dynamic SOCKS to residential exit
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/ssh -N -D <bind-ip>:<socks-port> \
+  -i <ssh-key-path> \
+  -o ExitOnForwardFailure=yes \
+  -o ServerAliveInterval=30 \
+  -o ServerAliveCountMax=3 \
+  -o StrictHostKeyChecking=accept-new \
+  -o UserKnownHostsFile=<known-hosts-path> \
+  <user>@<residential-host-tailscale-ip>
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+systemctl daemon-reload && systemctl enable --now <unit>
+journalctl -u <unit> -n 50 --no-pager   # 确认无 ExitOnForwardFailure 退出
+```
+
+### 2.2 MSS clamp（关键）
+
+双层封装后有效 MTU 变小；TLS Server Hello（约 1.2 KB）这类大包会被黑洞，表现为**小请求正常、HTTPS 握手/大响应偶发 `SSL_ERROR_SYSCALL` / 000**。
+
+```bash
+# 在中转机上，对去往住宅主机的 SYN 包下压 MSS
+iptables -t mangle -A POSTROUTING -o tailscale0 -p tcp \
+  --tcp-flags SYN,RST SYN -d <residential-host-tailscale-ip> \
+  -j TCPMSS --set-mss 1200
+# 持久化：netfilter-persistent save（或发行版对应机制）
+```
+
+Windows 侧同步降低 Tailscale 接口 MTU，避免入向大包：
+
+```powershell
+netsh interface ipv4 set subinterface "Tailscale" mtu=1200 store=persistent
+```
+
+### 2.3 客户端取用
+
+- 本地 Clash/其他客户端把该 SOCKS 作为**独立节点**（不要做成全局默认）；
+- OpenClash 侧建议建一个 **select 策略组**只含该节点，默认不给任何规则命中；需要时手动选中，或只把少量目标（如 AI 出口）指过去。
+- 同一台机器上不要再叠加第二层 Clash/系统代理，否则就是三层 TCP-over-TCP，稳定性会明显变差。
+
+## 3. 验证方法
+
+| 目的 | 命令/判据 |
+|---|---|
+| 出口 IP / 国家 | `curl -x socks5h://<bind-ip>:<socks-port> https://ipinfo.io/json` |
+| Google 地区判定 | `curl -x ... -D - -o /dev/null https://www.google.com/`：出现 `google.com.hk`/`hkredirect` 即被 Google 认作港/中；200 为干净 |
+| **MTU 黑洞** | 请求 TLS 重、响应大的站点（如登录/支付/控制台页）；小请求 200 但握手 `exit 35/000` 即典型 MTU 症状 |
+| 路径与延迟 | 分别测「客户端→中转→住宅」与「客户端→住宅（Tailscale 直连/DERP）」；DERP 中继与直连的延迟差可能很大，按实测选路径 |
+
+## 4. 失败模式与取舍
+
+- **DERP vs 直连**：Tailscale 打洞失败会走 DERP 中继，延迟可能翻倍；不要假设「加一层中转一定更快」，必须实测。
+- **TCP-over-TCP 重传放大**：丢包时内层重传会被外层再放大；MSS clamp + 低 MTU 是必要缓解，不是可选优化。
+- **共享路由器风险**：办公 OpenClash 为全员共用，新增节点/规则应做成**隔离组 + 手动选择**，不要默认改写 `MATCH`。
+- **住宅出口的可用性**：住宅宽带可能动态 IP、上行小、会重启；不要把它设成唯一出口，保留商用线路兜底。
+- **隐私/安全**：住宅出口会把流量落到一台个人/办公室电脑；只用专用账号、最小权限、用完可停用；不要把该机凭据写进仓库。
+
+## 5. 变更记录
+
+- 2026-11-23 ~ 11-30：完成「上海中转 `ssh -D` → 境外住宅 Windows」链路；定位并修复 TLS 偶断（MSS 1200 + 目标机 Tailscale MTU 1200）；OpenClash 以隔离 select 组接入，未改共享默认路由。

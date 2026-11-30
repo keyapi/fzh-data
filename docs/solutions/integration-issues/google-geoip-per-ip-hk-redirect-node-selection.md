@@ -19,7 +19,7 @@ related_components: [us_openai_api_proxy, openwrt]
 # Google 按「具体 IP」判地区 —— 日本节点仍跳 google.com.hk
 
 ## Context
-2026-11-23：办公室 FZH-5G 的 OpenClash「自动选择=日本04」出口 `64.118.149.178`（ipinfo 显示 Tokyo/JP、Cloudflare colo=NRT，确实从日本出），但 `www.google.com` 仍 302 到 `google.com.hk?...pref=hkredirect`；换 Accept-Language、加 `gl=us&hl=en` 都不解决。用户想买黑五 Google AI Pro（$99.99/首年），one.google.com 提示「not available in your area」。
+2026-11-23：办公室 FZH-5G 的 OpenClash「自动选择=日本04」出口 `64.118.149.178`（ipinfo 显示 Tokyo/JP、Cloudflare colo=NRT，确实从日本出），但 `www.google.com` 仍 302 到 `google.com.hk?...pref=hkredirect`；换 Accept-Language、加 `gl=us&hl=en` 都不解决。同时 one.google.com 提示「not available in your area」，需要判断是线路还是账号资格。
 
 要区分两件事：**搜索跳 .hk 是线路/节点 IP 问题；Google One 买不了是账号付款国家问题**。
 
@@ -54,6 +54,30 @@ AS138997（Eons Data Communications）注册在香港，这解释了这批 IP �
 ### Clash Verge 无 TCP 控制器时怎么切节点
 Clash Verge 默认 `external-controller: ''`，走 named pipe `\\.\pipe\verge-mihomo`。可用 Python `open(r"\\.\pipe\verge-mihomo","r+b")` 直接发 HTTP：`GET /proxies`、`PUT /proxies/{组}` body `{"name":"<节点>"}`；响应可能 chunked，需自行解 chunk。
 
+### Clash Verge 添加自定义代理：`Merge.yaml` 的 `append-proxies` 不生效
+
+- **现象**：在 Profile 的 Merge 模板里写 `append-proxies`，生成的 `clash-verge.yaml` 虽可见该键，但运行配置的 `proxies:` / 策略组里**没有**这些节点，GLOBAL 里也选不到。
+- **原因**：Merge 只做深合并，Clash Verge 不认识 `append-proxies` 这个自定义键。
+- **正确做法**：用全局增强脚本 `Script.js` 的 `main(config, profileName)`，在返回前显式 `push` 到 `config.proxies`，并把节点名插入目标策略组成员列表：
+
+```js
+function main(config) {
+  config.proxies = config.proxies || [];
+  var add = [{ name: 'MY-EXIT', type: 'socks5', server: '<host>', port: 1080, udp: false }];
+  var have = {};
+  config.proxies.forEach(function (p) { if (p && p.name) have[p.name] = true; });
+  add.forEach(function (p) { if (!have[p.name]) config.proxies.push(p); });
+  (config['proxy-groups'] || []).forEach(function (g) {
+    if (g && g.name === '<目标组>' && Array.isArray(g.proxies)) {
+      add.forEach(function (p) { if (g.proxies.indexOf(p.name) === -1) g.proxies.unshift(p.name); });
+    }
+  });
+  return config;
+}
+```
+
+- **验证**：重载配置后 `GET /proxies` 能看到节点，GLOBAL / 目标组可选。
+
 ## Why This Matters
 - .hk 只是表象；根因是「节点 IP 在 Google 眼里是香港」，换节点而不是改语言/清 cookie 才有效。
 - 同一机场不同 IP 结论相反 ⇒ 不能一句「机场线路被判港」概括，必须逐 IP 验。
@@ -61,7 +85,7 @@ Clash Verge 默认 `external-controller: ''`，走 named pipe `\\.\pipe\verge-mi
 
 ## Constraints
 - **Google One / AI Pro 购买资格 = 账号国家 + 付款资料国家**，不是 IP。大陆不支持；改区需当地地址 + **当地发行**的付款方式（中国卡填美国地址大概率国家校验失败），Play 改区有冷却期。换任何节点都不会让中国区账号变成可购买。
-- 2026 黑五 AI Pro 首年 $99.99（美区价）：老订阅 11/20–26 抢先，**新用户 11/27（黑五）起**；以当天 one.google.com 实际页面为准。
+- 促销价格与资格以 one.google.com 当天页面为准。
 - 办公室路由器共用；改 OpenClash 节点影响全体同事，需先征得同意。
 
 ## Related
