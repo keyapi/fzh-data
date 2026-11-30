@@ -223,8 +223,9 @@ docker exec pb-orders-web python -m web.api_keys revoke key-xxxxxxxx
 
 明文只显示一次。写入调用方本机 gitignore 的 `pb_orders/.env`（`PB_ORDERS_API_KEY`），禁止提交。
 
-**现网（2026-11-02）**：PR #297 已 `git archive` 部署到 `/opt/pb-orders`，
-`PB_ORDERS_PIPELINE_VERSION=pb-web-60e30ff1`，**PR 仍未合并**。
+**现网（2026-11-30）**：PR #297 HEAD `4dc4c0bb` 已 `git archive` 部署到 `/opt/pb-orders`，
+`PB_ORDERS_PIPELINE_VERSION=pb-web-4dc4c0bb`，**PR 仍未合并**。出件支持 `exclude_pos`
+（没有 ASN/Shipment 的 PO，如 PO Box，不参与出件）。
 判定 API 是否在跑：`GET https://api.vilavi.cn/pb/api/v1/healthz` 必须是 JSON
 `{"status":"ok"}`。若返回钉钉登录 HTML，镜像还是 HTML-only，不要扫码硬闯。
 缺 Bearer 的 job 查询应是 JSON 401。网页首页仍 303 钉钉。

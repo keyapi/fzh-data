@@ -8,6 +8,20 @@ timestamp: 2026-09-22
 
 # 变更日志
 
+## 2026-11-30（exclude_pos 部署到现网）
+
+- **代码**：`4dc4c0bb`（PR #297 HEAD）`git archive pb_orders` 解到 `/opt/pb-orders`，
+  不覆盖 `.env` / `runtime` / `data`；`PB_ORDERS_PIPELINE_VERSION=pb-web-4dc4c0bb`；
+  备份 `pb_orders-code.bak-20261130-154746.tar.gz` 与 `.env.bak-20261130-154746`。
+- **构建坑**：默认 `PIP_INDEX_URL=https://pypi.org/simple` 在国内下载卡了 20 分钟；
+  用 `--build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/` 重建成。
+  `up -d --no-deps pb-orders-web pb-orders-worker`，redis 未重启。
+- **验收**：`/pb/api/v1/healthz` → `{"status":"ok"}`；OpenAPI 含 `exclude_pos`；
+  容器内 `JobOptions.exclude_pos` 存在；`jobs` 表已迁移出 `exclude_pos_json`（77 个历史任务仍在）；
+  带 Key 读 job 200、无 Key 401；首页 `/pb/` 仍 303 钉钉登录。
+- **功能**：出件/一步出件都可用 `exclude_pos` 排除没有 ASN/Shipment 的 PO（PO Box 等），
+  不用再重跑库存预检。
+
 ## 2026-11-20（Label 与背贴按页序 1:1）
 
 - **坑**：手工重做时只抽了 5 页 label，却配了完整 52 页背贴，页序会错位。
