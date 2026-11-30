@@ -122,7 +122,8 @@ iifname != "tailscale0" ip saddr 100.64.0.0/10 ... drop
 - `dig @100.100.2.136 baidu.com` 超时、`ping 100.100.2.136` 100% 丢包；
 - `dig @223.5.5.5 baidu.com` 正常；
 - `nft -a list chain ip filter ts-input` 中上述 drop 规则计数器持续增长（示例：15 万包 / 11 MB）；
-- 在 drop 前插入 accept 后，`dig`/`getent`/`curl` 立即恢复。
+- 在 drop 前插入 accept 后，`dig`/`getent`/`curl` 立即恢复；
+- **同子网其他 ECS 正常 ≠ VPC/安全组故障**：Tailscale 规则只存在于装了并运行 Tailscale 的那台实例上；同网关、同 DNS 配置的邻机不受影响，不能据此排除本机 nftables。
 
 **修复**（只放行需要的阿里云内网地址，不整段放行 100.64/10）：
 
