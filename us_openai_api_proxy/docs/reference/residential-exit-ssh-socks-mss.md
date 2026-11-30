@@ -142,3 +142,19 @@ systemctl restart systemd-resolved && resolvectl flush-caches
 3. 同服务加 15 分钟 systemd timer，防止 `tailscale up` 等操作重建链。
 
 修复后验证：`getent hosts github.com` <1ms、`curl https://github.com` 200、`dig @100.100.2.136` NOERROR、元数据 `100.100.100.200` 可访问。**注意：这类冲突与「阿里云封号/封网」无关，先查 Tailscale 的 nftables 规则再怀疑运营商。**
+
+### 6.1 为什么升级/重启后才出现？是不是之前自己好了？
+
+- 这条 `ts-input` DROP 不是 1.104 新增：上游 [tailscale/tailscale#21249](https://github.com/tailscale/tailscale/issues/21249) 在 **1.102.4** 就已复现，属于 Tailscale 长期行为。
+- 本机时间线：2026-06-22 安装 1.98.4（dpkg 报错）；**2026-11-27 17:58:31** `apt-get install --only-upgrade tailscale` 升到 1.104.7；tailscaled 当前进程启动时间 **17:58:39**——升级重启 tailscaled 时重建了 netfilter 规则。
+- 保留日志只到 11/28，无法证明升级前 tailscaled 是否在运行、规则是否已生效；**更可能是规则早就存在、但当时 tailscaled 未运行/未启用 netfilter**，而不是「坏过又自己修好」。本机没有发现任何历史手工修复痕迹。
+- 结论：升级本身不是引入规则，而是**重启/重建规则把长期潜伏的冲突激活了**。
+
+### 6.2 如何避免复发
+
+1. **保留定向 ACCEPT + 持久化**：oneshot service + `tailscaled.service.d` 的 `ExecStartPost` + 15 分钟 timer（已安装）。
+2. **apt 钩子兜底**：`/etc/apt/apt.conf.d/99-tailscale-aliyun-dns` 在每次 dpkg 操作后调用修复脚本（已安装，脚本在 tailscaled 未运行时立即退出，不拖慢 apt）。
+3. **升级后 smoke test**：`dig @100.100.2.136 baidu.com`、`getent hosts github.com`、`curl -I https://github.com`；失败则跑修复脚本并检查 `nft -a list chain ip filter ts-input`。
+4. **可选官方开关**：tailnet policy 给该节点加 `disable-linux-cgnat-drop-rule`（上游维护者提供的 opt-out）；或 `--netfilter-mode=off`（仅当该机不承担 subnet router / exit node；会降低防伪造能力，需评估）。
+5. **不要只把 DNS 换公网**：阿里云 apt 镜像 `100.100.2.148/158` 也在同一网段，同样会被 drop；换公网只是掩盖症状。
+6. **升级策略**：Tailscale 升级目前是手动 apt，不在 unattended-upgrades；保持「手动升级 + 升级后 smoke test」，或用 `apt-mark hold tailscale` 固定版本（安全更新需权衡）。
