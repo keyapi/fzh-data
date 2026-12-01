@@ -3,7 +3,7 @@ okf: v0.1
 type: Reference
 title: SPS 门户的 IA 与 AKN 操作 — 断货后重发 Inventory Advice / PO Acknowledgement
 date: 2026-10-16
-last_updated: 2026-10-21
+last_updated: 2026-12-01
 category: workflow-issues
 module: pb_orders
 problem_type: workflow_issue
@@ -106,6 +106,24 @@ PB 断货后有两条必须在 **SPS 门户**上做的动作，此前**全无步
 
 `Accepted` 是 PB 侧回执后的终态（比 `In Transit` 更后一步）；当天处理快时会直接跳到这里。
 
+### 1.1 部分缺货 PO：只对缺货那一行重发 AKN（2026-12-01）
+
+普通 AKN 是 `Acknowledge - No Detail or Change`（整单）。当一个 PO 有多行、**只有某一行缺货**时，
+整单 AKN 会把已发运的行也改期。做法：
+
+1. 建 AKN 时仍选整张 Order（Source 只有整单可选）；
+2. Data Entry → Expand → **Detail** 标签；
+3. 在 Detail 的 Item 表里只保留缺货那一行（`Add a Line Item` 选 Buyer/Vendor；多余行点行尾垃圾桶删除）；
+4. 点该行 **Item Acknowledgement** 列的嵌套表图标 → 弹窗：
+   - 第 1 行：`Item Accepted - Date Rescheduled`，Quantity=原始数量，
+     Date Type=`Current Schedule Ship Date`，Date=新 ship date；
+   - 第 2 行：同样 `Item Accepted - Date Rescheduled`，Quantity=原始数量，
+     Date Type=`Current Scheduled Delivery Date`，Date=+7；
+5. 关闭弹窗 → Save → Send → Continue；交易列表应出现当天新 ACK `Accepted`。
+
+2026-12-01 实例：PO 138462052 两行，3710853 已发、4020032 缺货；只对 4020032 做上述两行
+（Ship 02/25/2027、Delivery 03/04/2027），整单其他行不动。
+
 ### 2. IA 每天自动发，模板就是「内容」
 
 每天的定时任务从模板 **`IA Template 20250605 x100`** 建一份 IA 发出去。
@@ -167,6 +185,31 @@ PB 断货后有两条必须在 **SPS 门户**上做的动作，此前**全无步
 **加新 SKU 行**：`Add a Line Item` 会打开 “Select items to include” 选择器；勾选后 `Continue`。
 若模板/选择器已自动带出建议行，可能出现**重复行**（相同 Line Number、一个带 On Order 一个不带）；
 先核对行数，再用每行右侧垃圾桶删掉多余行。**每款只能保留一行。**
+
+### 2.2 新 SKU 第一次进 IA：Item Sourcing → Auto Sourcing → 模板 → 7 天补发（2026-12-01）
+
+新上线的 SKU **不会自动出现**在 IA 的 `Add a Line Item` 里 —— IA 的选品列表来自 Auto Sourcing 规则。
+顺序：
+
+1. **Item Sourcing**（`/fulfillment/items/`）→ Add Item：Part Number=Vendor SKU、Part Description、
+   Unit Cost、Product Type（如 `Home - Bedding Accessories`）。
+   - 搜索/导入前先把左上角 **Key Item ID 从 `UPC` 改成 `Part Number`**，否则新物料搜不到。
+2. **Settings → Auto Sourcing → WILLIAMS SONOMA INC - Inventory Advice → Detail → Edit repeatable group**：
+   - 点 `Add a Line Item`（**不要用 Import**）→ **双击**单元格填写：Line Number（顺延）、
+     Buyer Part Number（PB 买家号）、Vendor Part Number（TT SKU）、Product Description、
+     Stock Quantity（可先填默认值，如 20）；
+   - 多余空行点行尾垃圾桶删除，**不要留空行**；
+   - `Apply` → 页面右上 `Save`（Activated 保持开）。
+3. 回 **IA 模板**：Create New → Inventory Advice → 选 `IA Template 20250605 x100` → Create New →
+   Detail → `Add a Line Item`，此时新 SKU 已可搜索/勾选；
+   - 按 §2.1 设 Stock/On Order/日期：有货=100/空/空，无货=0/50/到货日；
+   - **不要点单据 Save**，走 ⋮ → Manage Templates → Overwrite → 选模板 → Save，确认绿条。
+4. **补发 7 天**：模板只影响 7 天后；按 §4 一次建 7 份，日期填今天…今天+6，编号唯一，
+   勾选后底部工具条 Send → Continue。
+
+2026-12-01 实例：TT0312673K0064329（329）/ TT0312672K0064328（328）第一次进 IA；
+Auto Sourcing 39→41 行；模板 329 `0/50/02/25/2027`、328 `100/空`；
+补发 `IA20261201-1…-7`（12/01–12/07）全部 Accepted。
 
 ### 3. ⚠️ IA 的关键特性：**单日、且日期 = 发送日 + 7**
 
@@ -314,6 +357,15 @@ fr = page.frame_locator('[data-testid="app-frame"]')
 - **补发**：实测今天那份 IA 的 date 是 `10/23/2026`，而此前 8 天（10/16–10/23）报的都是旧值
   → `Number of Documents = 8` 一次建 8 份，日期分别 `10/16`…`10/23`，编号用 `20261016`…`20261023`，
   底部工具条一次发出 → 列表里 8 份全部 `Accepted`。
+
+**2026-12-01 实测（11 单断货 + 两个新 SKU）**
+
+- 11 个 PO AKN 全部按 02/25/2027（Ship）/ 03/04/2027（Delivery）重发，交易列表全部 `Accepted`；
+- 138462052 两行、仅 4020032 缺货：按 §1.1 只对该行做 `Item Accepted - Date Rescheduled`
+  （两行日期），未动已发的 3710853；
+- 两个新 SKU 按 §2.2 走 Item Sourcing → Auto Sourcing（39→41 行）→ IA 模板覆盖；
+  329 `0/50/02/25/2027`、328 `100/空`；
+- 补发 7 天 IA：`IA20261201-1` … `IA20261207-7`（12/01–12/07），底部工具条一次发，全部 `Accepted`。
 
 ## Related
 

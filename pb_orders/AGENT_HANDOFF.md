@@ -661,6 +661,26 @@ uv run pytest tests/ -q
     被排除的 PO 仍要在 Notion 登记（PO Box 用备注 `【PO BOX 地址 · 特殊标记】`）。
     实例：20261130 批 71 PO，138500005 无货、138468531 PO Box，最后 69 PO 出件。
 
+55. **部分缺货 PO 的 AKN 要按行做**（2026-12-01）：整单 AKN 是 `Acknowledge - No Detail or Change`，
+    会把已发运行也改期。正确做法：Data Entry → Expand → **Detail** → 只保留缺货那一行 →
+    点该行 **Item Acknowledgement** 嵌套表 → 两行 `Item Accepted - Date Rescheduled`：
+    第一行 Date Type=`Current Schedule Ship Date`、第二行 `Current Scheduled Delivery Date`，数量=原始数量。
+    实例：138462052 只对 4020032 行（Ship 02/25/2027、Delivery 03/04/2027），3710853 不动。
+    详见 `docs/solutions/workflow-issues/sps-portal-ia-akn-operations.md` §1.1。
+
+56. **新 SKU 第一次进 IA 的链路**（2026-12-01）：IA 的选品列表来自 **Auto Sourcing**，不是 Item Sourcing 直接生效。
+    顺序：Item Sourcing Add Item（搜索前把 Key Item ID 从 UPC 改成 Part Number）→
+    Settings → Auto Sourcing → WSI - Inventory Advice → Detail → Edit repeatable group →
+    **Add a Line Item（不要 Import）**，双击单元格填 Buyer/Vendor/Desc/Stock → Apply → Save →
+    回 IA 模板 Add a Line Item（此时能搜到）→ 设 0/50/日期或 100/空 → ⋮ Manage Templates 覆盖 →
+    按 §4 补发 7 天（今天…今天+6，底部工具条批量 Send）。详见同文档 §2.2。
+
+57. **对外邮件先审后发、不写内部信息；SO 的 delivery_date 不能推 ETA**（2026-12-01）：
+    所有外部邮件（Diane/客户/供应商）发出前必须把收件人/抄送/主题/正文/附件逐字给用户审阅，
+    用户明确放行后才能发；测试件不算审批。正文只写 SKU/Vendor SKU/restock date/受影响 PO/ASN 状态，
+    **绝不写**生产是否开工、WO/PP、面料/资金/采购延迟、内部库存数字。已发无法撤回，泄露先报范围由用户决定。
+    ETA 也不能拿 SO 的 delivery_date 当依据：WO Draft、无 planned_end 时，按「下单 + 至少 3 个月」安全预估并标 TBC。
+
 ## 8. 数量对账口径
 
 ### 8.1 库存预检（步骤 0）

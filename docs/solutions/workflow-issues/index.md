@@ -41,7 +41,7 @@ tags: [workflow-issues, index]
 | [cargo-location-tracking-source-reliability.md](cargo-location-tracking-source-reliability.md) | 「货物到哪了」查询方法：四个数据源可靠性分级 |
 | [amazon-account-period-late-submission-audit.md](amazon-account-period-late-submission-audit.md) | Amazon&新平台账期「提交异常/迟交」审计方法与规则 |
 | [workflow-copy-prod-to-test.md](workflow-copy-prod-to-test.md) | 从生产系统复制 Purchase Receipt 工作流 V3 到测试系统 |
-| [pb-stockout-post-shipment-closed-loop.md](pb-stockout-post-shipment-closed-loop.md) | PB 打单后才发现无货的闭环：invoice 总额写文件名 / NotUsed 备份 / H+D 整块删、邮件回复成链、EN Bin 与 SO 未交量都不能当库存、**restock date 必须先查 EN SO/生产/DN + 钉钉头程 + 通途采购在途** |
+| [pb-stockout-post-shipment-closed-loop.md](pb-stockout-post-shipment-closed-loop.md) | PB 打单后才发现无货的闭环：invoice 总额写文件名 / NotUsed 备份 / H+D 整块删、邮件回复成链、EN Bin 与 SO 未交量都不能当库存、**restock date 必须先查 EN SO/生产/DN + 钉钉头程 + 通途采购在途**；**对外邮件先审后发、不写内部生产/采购/资金信息；SO delivery date 不能单独推 ETA（至少 3 个月安全预估）** |
 | [pb-replenishment-sizing-from-sales.md](pb-replenishment-sizing-from-sales.md) | PB 补货量估算：美中 Daneey 口径与仓名族、通途订单表读法、剔除断货月、在途看通途采购单、交付用 Excel 结论打头 |
-| [sps-portal-ia-akn-operations.md](sps-portal-ia-akn-operations.md) | SPS 门户 IA/AKN 操作：**先判断要不要重发 AKN**（读 Order 的 Ship No Later 比计划到货日；原 ACK 表头日期常为空）、AKN 重发与交易列表核验、**IA 模板入口（列表 Create New，不是模板文档页）与 Handsontable 只认真实键盘事件**、IA 是「发送日+7」单日报告所以要逐天批量补发 |
+| [sps-portal-ia-akn-operations.md](sps-portal-ia-akn-operations.md) | SPS 门户 IA/AKN 操作：**先判断要不要重发 AKN**（读 Order 的 Ship No Later 比计划到货日；原 ACK 表头日期常为空）、AKN 重发与交易列表核验、**部分缺货 PO 只对缺货行做 Date Rescheduled**、**新 SKU 进 IA 的 Item Sourcing→Auto Sourcing→模板链路**、**IA 模板入口（列表 Create New，不是模板文档页）与 Handsontable 只认真实键盘事件**、IA 是「发送日+7」单日报告所以要逐天批量补发 |
 | [pb-invoice-csv-header-loss.md](pb-invoice-csv-header-loss.md) | PB invoice CSV 摘单丢表头：行筛选必须保留第 1 行；金额校验对「同额两票」有盲区，交付前要断言表头/张数/逐行差异 |

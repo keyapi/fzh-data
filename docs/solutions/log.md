@@ -7,6 +7,12 @@ tags: [solutions, log]
 
 # 变更日志
 
+## 2026-12-01（SPS 部分缺货 AKN + 新 SKU 进 IA + 对外邮件红线）
+
+- **更新**: `workflow-issues/sps-portal-ia-akn-operations.md` —— 新增 §1.1「部分缺货 PO 只对缺货行做 `Item Accepted - Date Rescheduled`」与 §2.2「新 SKU 进 IA：Item Sourcing → Auto Sourcing → 模板 → 7 天补发」；实例：11 单 AKN、138462052 按行、329/328 首次进 IA。
+- **更新**: `workflow-issues/pb-stockout-post-shipment-closed-loop.md` —— §7 明确 SO delivery_date 不能单独推 ETA（WO 未开工时按「下单 + 至少 3 个月」安全预估）；新增 §11「对外邮件先审后发、只写客户关心的事实，不写生产/采购/资金等内部信息」。
+- 同步 `pb_orders/AGENT_HANDOFF.md` 坑 55–57 与 `.agents/skills/pb-orders/SKILL.md` 铁律。
+
 ## 2026-11-20（Label 与背贴页序 1:1）
 
 - **更新**: `pb-partial-package-unshipped-invoice-paid.md` / `pb-orders` skill / `pb_orders/AGENT_HANDOFF.md` 坑 53 —— Label 与背贴不是可独立排序的两份文件：`service.py` 的 `df_join 行序 == PDF 页序`，label 与 back label 都按同一 dataframe 顺序生成，背贴第 N 页对应标签第 N 页。手工重做子集必须从两个 PDF 用**同一 package index 列表**同序抽取，并断言 PO/Line 序列一致；只抽 5 页 label 配 52 页全量背贴会错位。

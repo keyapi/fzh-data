@@ -6,12 +6,12 @@ description: >
   当用户提到「PB」「Pottery Barn」「出件」「库存预检」「标签 PDF」「背贴」「Packslip」
   「无货未发」「断货台账」「通知对接人」「给 Diane 发邮件」「清 invoice」「invoice 总额」
   「楔形枕补货」「PB 补货」「重发 AKN」「改 SPS 发货日期」「Ship No Later」「Order 状态 open」
-  「JSON API」「/api/v1」「Bearer」「api.vilavi.cn/pb」时触发。
+  「JSON API」「/api/v1」「Bearer」「api.vilavi.cn/pb」「Item Sourcing」「Auto Sourcing」「IA 模板」「新 SKU 进 IA」时触发。
   不要用于 PB 月度对账 / TM 佣金 / UPS 交付核查（那是 pb-reconciliation）。
 metadata:
   module: pb_orders
   docs: pb_orders/docs/reference/stockout-closed-loop.md
-  updated: 2026-11-02
+  updated: 2026-12-01
 ---
 
 # PB 出件与断货闭环
@@ -153,6 +153,18 @@ curl -sS -X POST "$BASE/api/v1/jobs/<check_job_id>/fulfill" -H "$H" \
   同一 advice date 重发会**多一份 IA**，交易列表以最新时间为准。
 - **WSI/Cancel 回信要带 HTML 表格**：multipart/alternative（纯文本 + HTML），HTML 里嵌入原邮件表格
   并把 `Vendor Comment` 单元格填 `Cancel accepted`；只发纯文本会把表格压成一行。
+- **所有对外邮件必须先审后发、只写对方关心的事实**（2026-12-01 事故）：正式发送前把收件人/抄送/
+  主题/正文/附件逐字给用户审阅，用户明确放行后才能发；**测试件不算审批**。正文只写 PB SKU /
+  Vendor SKU / restock date / 受影响 PO / ASN 状态，**绝不写**生产是否开工、WO/PP、面料/资金/
+  采购延迟、内部库存数字。`SO delivery_date` 不是承诺，不能单独推 ETA；WO 未开工时按
+  「下单 + **至少 3 个月**」安全预估并标 TBC。
+- **部分缺货 PO 的 AKN 按行做**（2026-12-01）：Detail → 只保留缺货行 → Item Acknowledgement
+  两行 `Item Accepted - Date Rescheduled`（`Current Schedule Ship Date` / `Current Scheduled Delivery Date`），
+  不要用整单 AKN 把已发运行也改期。
+- **新 SKU 首次进 IA**（2026-12-01）：Item Sourcing（搜索前 Key Item ID 改 `Part Number`）→
+  Settings → Auto Sourcing → Inventory Advice → Detail → **Add a Line Item（不要 Import）** →
+  填 Buyer/Vendor/Desc/Stock → Apply + Save → IA 模板 Add a Line Item → 设 0/50/日期或 100/空 →
+  Manage Templates 覆盖 → 补发 7 天 IA。
 - **Notion 只登记「断货 → 到货 → 发货」**：正常订单到货后美中暂时迟发不登记；
   建行前先按 PO 查重，已有行只追加备注。给 Diane 的 HTML 表格回复先发一封到
   `us@mxdeals.com` 自检表头/数据行，再发 Diane。

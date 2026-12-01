@@ -8,6 +8,16 @@ timestamp: 2026-09-22
 
 # 变更日志
 
+## 2026-12-01（SPS 部分缺货 AKN + 新 SKU 进 IA + 7 天补发）
+
+- 11 个 PO 的 AKN 重发（Expected 02/25/2027 / Delivery 03/04/2027），交易列表全部 Accepted；
+  138462052 仅对 4020032 行做 `Item Accepted - Date Rescheduled`（Ship 02/25、Delivery 03/04），已发运行不动。
+- 新 SKU `TT0312673K0064329`（329）/ `TT0312672K0064328`（328）首次进 IA：
+  Item Sourcing → Auto Sourcing（39→41 行）→ IA 模板覆盖（329 `0/50/02/25/2027`、328 `100/空`）
+  → 补发 `IA20261201-1…-7`（12/01–12/07）全部 Accepted。
+- 11/30 批 invoice 已清理：x69/4525.5 → x59/4004.82（10 张整单 + 138462052 的 4020032 行）。
+- 文档：SPS IA/AKN §1.1/§2.2、断货闭环 §7/§11、handoff 坑 55–57、pb-orders skill 铁律。
+
 ## 2026-11-30（exclude_pos 部署到现网）
 
 - **代码**：`4dc4c0bb`（PR #297 HEAD）`git archive pb_orders` 解到 `/opt/pb-orders`，
