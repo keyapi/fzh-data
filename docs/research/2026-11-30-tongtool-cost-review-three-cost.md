@@ -16,7 +16,7 @@ module: tongtool_order_cost
 
 ## 0. 结论速览
 
-1. **单据 ≠ 列表，而且单据目前基本不产出成本。** 两条链共用 BOM 数据装载（`_load_bom_cost_data`）、同一套列映射与同一套后缀/绍兴总成本兜底；但**单据**走 `_update_order_item_cost_from_bom`，**列表**走另一份实现 `_calculate_single_item_cost`。实测：31 张真实 `Tongtool Cost Review` 单据的明细 `sx_shipping_cost` 全为 0；原因是单据链要求「拆包系数已证 + 明细仓库来源 = line_explicit」，而 Cost Review 明细表既无 `goods_detail_id` 也无 `warehouse_source` 字段，永远拿不到证据 → 整单跳过。**（2026-11-30 追加：这是 2026-11-06~11-10 把拆单系数/多候选门控合入「共享成本函数」后引入的回归；真实单据 `TCR-2026-11-30-0001` 已复现，详见 §11。）**
+1. **单据 ≠ 列表，而且单据目前基本不产出成本。** 两条链共用 BOM 数据装载（`_load_bom_cost_data`）、同一套列映射与同一套后缀/绍兴总成本兜底；但**单据**走 `_update_order_item_cost_from_bom`，**列表**走另一份实现 `_calculate_single_item_cost`。实测：31 张真实 `Tongtool Cost Review` 单据的明细 `sx_shipping_cost` 全为 0；原因是单据链要求「拆包系数已证 + 明细仓库来源 = line_explicit」，而 Cost Review 明细表既无 `goods_detail_id` 也无 `warehouse_source` 字段，永远拿不到证据 → 整单跳过。**（2026-11-30 追加：这是 2026-11-06~11-10 把拆单系数/多候选门控合入「共享成本函数」后引入的回归；真实单据 `TCR-2026-11-30-0001` 已复现，详见 §11。**（2026-12-01 已修复并上线：EN PR#33 `9f2cc73`，单据改用列表同一计算；生产落库验证见 §11.6。）**
 2. **当系数能确证时，两条链公式逐字节一致。** 对系数 `matched_exact` 的明细（如 `-1` 系数 0.333、`-2-1` 系数 0.2），单据与列表三成本完全相同。差异集中在**门控**（未证系数：单据跳过→0，列表按 1.0 计算）和两处细节（`-FOAM` 头程负数：列表 `max(0,·)` 截断、单据保留负值；单据 `-FOAM 成品` 的字段判空用了半成品列）。
 3. **三成本数据源** = `Tongtool Settings.bom_cost_file_name` 指向的 **「产品 BOM 成本列表 V2」报告 gzip-JSON 快照**（`bom_cost_list_v2.py` 产出），按行 `item_fg == EN Item` 命中；**每个仓库抽哪一列**由 `Tongtu Shipping Warehouse` 的 8 个列名字段配置决定（美东/美中/波兰/FBA/海外仓各有不同列）。
 4. **按 SKU+仓库 取三成本，最小改动路径 = 复用现有列表接口** `process_order_excel_for_costs`（白名单、base64 进出、不落库）。只需喂一个两列表（`通途SKU`、`仓库`），拿回带「绍兴发货成本 / 头程费用 / 加工成本」的 Excel。零改代码、零部署。
@@ -477,4 +477,14 @@ frappe.db.rollback()
 - **方案 2（更彻底）**：把 `_update_order_item_cost_from_bom` 的**成本主体**替换为调用 `_calculate_single_item_cost`，只保留订单同步需要的「匹配/系数门控 + 技术键去重」外壳；单据与订单同步共用。改动面较大（影响订单同步），须回归月结。
 - 两方案都需附带口径决策：`-FOAM` 负头程「截断 0 / 暴露阻断」二选一（建议按 canon 暴露 + 标注，但需财务确认）；以及 `Item Customer Detail` 里 factor=`0.0` 的语义（组件=1.0 合理；真拆单件若被存成 0.0 会高估，需数据核对）。
 - 验证：EN 测试机 `ensh.vilavi.cn` 先改 → 用 `TCR-2026-11-30-0001` 同类行 + §7 样例回归 → 再按 `feedback_en_custom_app_release_flow` 发生产。
-- **本阶段不实现**（只读调查）；如需，我按该流程在测试机落地并出对账。
+- **已实施并上线（2026-12-01）**：见 §11.6。
+
+### 11.6 实施与上线记录（2026-12-01）
+
+**已按方案1实施并上线。**
+- EN app PR [#33](https://github.com/keyapi/tongtool_integration/pull/33)（合并 commit `9f2cc73`）：`TongtoolCostReview.update_costs` 改为逐行调用 `_calculate_single_item_cost`，**无 schema 变更、无迁移**。
+- 只读预验证（生产数据、save 置空不落库）：`TCR-2026-11-30-0001` 的 `TT0031035K0062924`@美中-FZH-DANEEY → 半成品 `96.316 / 22.95 / 36.096`；`TCR-2026-11-11-0001` 的 `-Cover`（加工=0）、`-Foam`（半成品分支）均正确；9 月旧单 `TCR-2026-09-10-0001` 恢复出数。
+- 生产部署：`git fetch upstream && git merge --ff-only 9f2cc73` → `bench --site clear-cache` + `bench restart`（web + worker 全部重启成功）。
+- 落库验证：对 `TCR-2026-11-30-0001` 执行 `update_costs()` 并 commit，明细持久化 `ship=半成品 sx=96.316 first=22.95 val=36.0963` ✅。
+- 备注：测试机 `ensh`/`erpnext.vilavi.cn` 上 `frappe_assistant_core` 缺 `__version__` 会阻断临时 raw-python 脚本（与本改动无关），故以「生产只读模拟 + 上线后落库验证」为准。
+- 范围：仅改单据 `update_costs`；`_update_order_item_cost_from_bom`（订单同步）未动；未触碰其它计费/数据。

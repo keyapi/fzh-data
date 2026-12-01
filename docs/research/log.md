@@ -7,6 +7,10 @@ description: docs/research 目录变更历史
 
 # 变更日志
 
+## 2026-12-01
+
+- **实施上线（方案1）**：[2026-11-30-tongtool-cost-review-three-cost.md](2026-11-30-tongtool-cost-review-three-cost.md) §11.6。EN app PR [#33](https://github.com/keyapi/tongtool_integration/pull/33)（合并 `9f2cc73`）把 `TongtoolCostReview.update_costs` 改为逐行 `_calculate_single_item_cost`（与列表同源），修 2026-11-09 拆单系数门控回归。生产 `bench restart` 部署后对 `TCR-2026-11-30-0001` 落库验证：`TT0031035K0062924`@美中-FZH-DANEEY → 半成品 96.316/22.95/36.096。订单同步 `_update_order_item_cost_from_bom` 未动。
+
 ## 2026-11-30
 
 - **新增**: [2026-11-30-tongtool-cost-review-three-cost.md](2026-11-30-tongtool-cost-review-three-cost.md) — EN(ERPNext) `tongtool_integration` 的成本核算第一阶段调查（只读）。回答：①单据 vs 列表上传一致性；②单据 API 现状与缺口；③三成本数据源/公式；④尾缀与拆单分摊；⑤可复用资产取舍；并给出按「通途SKU+仓库」批量取三成本的可执行方案 + 真实样例。
