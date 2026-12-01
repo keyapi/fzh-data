@@ -7,6 +7,10 @@ tags: [solutions, log]
 
 # 变更日志
 
+## 2026-12-01（金蝶 KIS 客户端登录故障，未定论）
+
+- **新增**: `integration-issues/kingdee-kis-client-login-failure-inconclusive.md` —— 客户端所有账套报「所选账套无效/无法建立数据库连接」，服务器本机同账号可登录；已排除网络/端口/SQL/账套记录/版本差异，客户端「高级设置」提示找不到组件配置工具。当前最强假设为客户端安装组件缺失/损坏，待同版本修复/重装与服务器同账套复测；全文脱敏，不含账号、主机名与凭证。
+
 ## 2026-11-19（账期 7–10 月端到端审计与第二轮修复）
 
 - **新增**: `workflow-issues/amazon-period-source-corrections-and-e2e-gate.md` —— E2E 独立复核查出源定稿错数（7 月 JohnaSE 100 倍）与 4 条账号错归属；修正凭据 + corrected 副本、写前硬门禁、run manifest、人民币补列。
