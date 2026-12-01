@@ -6,6 +6,9 @@ title: 集成问题 — 变更日志
 
 # 变更日志
 
+## 2026-12-01
+- **新增**: 金蝶 KIS 云旗舰版客户端登录失败（未定论）——服务器本机同账号可登录、客户端所有账套报「所选账套无效/数据库连接失败」；已排除网络/端口/SQL/账套记录/版本差异，客户端「高级设置」提示找不到组件配置工具，当前最强假设是客户端安装组件缺失/损坏，待同版本修复/重装与服务器同账套复测。 → `kingdee-kis-client-login-failure-inconclusive.md`
+
 ## 2026-11-23
 - **新增**: Google 按「具体 IP」判地区 — 日本节点仍跳 google.com.hk；同一 AS138997 的 `.221` 干净、`.178/.222/.223` 判港 ⇒ 判据用 `curl google.com` 而非 ipinfo，换到 日本6/7/8 或美国3/4(Akari) 才解决；Google One 资格另看账号付款国家。 → `google-geoip-per-ip-hk-redirect-node-selection.md`
 
