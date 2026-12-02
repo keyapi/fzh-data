@@ -7,6 +7,10 @@ description: docs/research 目录变更历史
 
 # 变更日志
 
+## 2026-12-02
+
+- **新增**: [2026-12-02-mcp-file-upload-to-tools.md](2026-12-02-mcp-file-upload-to-tools.md) — MCP「聊天上传文件→工具处理」现状（为把 EN Cost Review 两个上传按钮搬到 ChatGPT 网页版而查）。结论：**行业热点、在标准化，但截至 2026-12 仍非可移植能力**。MCP 已有 **File Uploads WG**（Lead Den Delimarsky/Anthropic，含 OpenAI），锚定 **SEP-2356（Draft，内联 base64 data URI，面向中小文件）**；**SEP-2631（先上传传 `mcp-file://` URI、字节不进 JSON-RPC）** 属带外/实验性。**server→client 小文件已由 Resources/BlobResourceContents 覆盖**（故报表能返回 Excel）。**ChatGPT 有专有路径 `_meta["openai/fileParams"]`**：工具声明文件入参，运行时拿文件**引用对象**（`download_url`/`file_id`，snake_case），服务器端 fetch `download_url`；widget API `uploadFile/selectFiles/getFileDownloadUrl`。坑：2026-10 曾有"读文件返回 `{}`"回归，workaround 是把字段 `content` 改名 `text`/`file_content`；模型传对象还是字符串 file_id 有冲突报告需实测。**FAC 现状**：工具只认已在 EN 的 `file_url`/`file_id`，不产出 `openai/fileParams`（issue #180 维护者 deferred），故 **FAC+ChatGPT 当前走不通**；`attach_chat_file`(#289) 是 FACO 内部聊天，不是外部 MCP。落地路线：A 自建极小 MCP 声明 fileParams＋拉字节调 EN REST（推荐先 PoC）／B 扩展 FAC／C 走 FACO。已列完整原始来源链接。
+
 ## 2026-09-18
 
 - **新增**: [2026-09-18-sellfox-private-api-terminology.md](2026-09-18-sellfox-private-api-terminology.md) — 区分赛狐「公开 OpenAPI」与「私有接口」。调研结论：业界**没有唯一权威说法**，最接近的是 **Shadow API（影子 API）**（Wiz/Invicti/Akto，OWASP API9:2023 Improper Inventory Management），但定义强调「归属方失去管控」——赛狐是**自己在用自己维护**，只是在公开 OpenAPI 之外，**不严格成立**；Tyk 的「UI 就是一个 ergonomics 更差的 API」最贴切本场景。**用词约定**：正文用「私有接口 / 非公开内部接口」，首次出现补「（undocumented internal API，业界亦称 shadow API）」，**避免用「浏览器 API」**（歧义大，易被读成 Playwright 自动化本身）。含 4 条判据、私有接口价值定位（**在「修」不在「批量」**，海外仓备货单改头程是典型唯一路径）、取证纪律（route 截获后 fulfill 假响应 = 零写入）。
