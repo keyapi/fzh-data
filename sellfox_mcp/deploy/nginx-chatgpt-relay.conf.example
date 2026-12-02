@@ -1,0 +1,50 @@
+# Sellfox 官方 MCP → ChatGPT 网页端中转（nginx 模板）
+#
+# 用途：ChatGPT 网页端连接器只支持 OAuth / 无需身份验证，不能填自定义请求头。
+#       用 nginx 做「无需鉴权 → 注入 X-MCP-Key」的反向代理，ChatGPT 侧选「无需身份验证」。
+#
+# 安装：
+#   1. 把本文件拷到服务器 /etc/nginx/snippets/sellfox-mcp.conf，chmod 600 root:root
+#   2. 替换 <PATH_TOKEN> 与 <SELLFOX_MCP_KEY>
+#   3. 在目标 server { }（例如 api.vilavi.cn 的 server 块）里加：
+#        include /etc/nginx/snippets/sellfox-mcp.conf;
+#   4. nginx -t && systemctl reload nginx
+#
+# 安全：
+#   - <PATH_TOKEN> 是能力凭据（URL 即密钥），生成：python -c "import secrets;print(secrets.token_hex(16))"
+#   - 建议用「查询」角色的独立子账号 key；本文件含 key，勿提交、勿放 git。
+#   - access_log off：避免把带 token 的 URL 写进日志。
+#
+# 上游是无状态的 streamable-http MCP，不需要处理 mcp-session-id；只需透传 POST/GET/DELETE。
+
+# 未知 token：直接 404，避免落到同机其它服务
+location ^~ /sellfox-mcp/ {
+    return 404;
+}
+
+location ^~ /sellfox-mcp/<PATH_TOKEN>/mcp {
+    limit_except GET POST DELETE OPTIONS { deny all; }
+
+    # 阿里云内网 DNS 优先，公共 DNS 兜底；上游 EdgeOne 会轮换 IP
+    resolver 100.100.2.136 100.100.2.138 223.5.5.5 valid=300s ipv6=off;
+    set $sellfox_mcp_upstream "https://api-mcp.sellfox.com/mcp";
+    proxy_pass $sellfox_mcp_upstream;
+
+    proxy_ssl_server_name on;
+    proxy_ssl_name api-mcp.sellfox.com;
+
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host api-mcp.sellfox.com;
+    proxy_set_header X-MCP-Key "<SELLFOX_MCP_KEY>";
+    proxy_set_header Accept-Encoding "";
+
+    # MCP 可能用 SSE 返回；必须关缓冲
+    proxy_buffering off;
+    proxy_cache off;
+    gzip off;
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+
+    access_log off;
+}

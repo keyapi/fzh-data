@@ -207,6 +207,7 @@ sf_execute(tool_id, params, contract_version)
 
 ## 相关
 
+- [chatgpt-web-relay.md](chatgpt-web-relay.md) — ChatGPT 网页端接入（无鉴权连接器 + nginx 注入 `X-MCP-Key`）
 - [`sellfox-api-proxy/`](../../../sellfox-api-proxy/) — 自有 VPS 代理
 - [`SELLFOX_API/docs/api-reference/`](../../../SELLFOX_API/docs/api-reference/) — 443 篇公开端点文档
 - [可行性调研](../../../docs/research/2026-09-20-sellfox-official-mcp-feasibility.md) — 9 月决策背景

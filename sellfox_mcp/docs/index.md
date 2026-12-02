@@ -22,6 +22,7 @@ timestamp: 2026-11-24
 | 你需要... | 读这个 |
 |----------|--------|
 | 端点、鉴权、工具面、调用链、契约分片、坑、能力矩阵、写干探测 | [reference/official-mcp.md](reference/official-mcp.md) |
+| ChatGPT 网页端接入：无鉴权连接器 + nginx 注入 `X-MCP-Key` | [reference/chatgpt-web-relay.md](reference/chatgpt-web-relay.md) |
 | 决策背景（9 月：为什么接、当时为何只探测） | [../../docs/research/2026-09-20-sellfox-official-mcp-feasibility.md](../../docs/research/2026-09-20-sellfox-official-mcp-feasibility.md) |
 
 ## 脚本

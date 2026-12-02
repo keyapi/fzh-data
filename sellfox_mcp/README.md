@@ -50,6 +50,8 @@ uv run python sellfox_mcp/scripts/probe_mcp.py --probe-writes --auth mcp-key  # 
 ## 接入状态
 
 - 本机 Claude Code：用户级已加 `Sellfox-MCP`（`~/.claude.json`），`sf_execute` 设为人工确认（`permissions.ask`）。
+- ChatGPT 网页端：`https://api.vilavi.cn/sellfox-mcp/<PATH_TOKEN>/mcp`，连接器选「**无需身份验证**」；
+  nginx 注入独立子账号的 `X-MCP-Key`。见 [docs/reference/chatgpt-web-relay.md](docs/reference/chatgpt-web-relay.md)。
 - 其它机器：各自用自己子账号的 key，不要把 key 分享给他人。
 
 ## 目录

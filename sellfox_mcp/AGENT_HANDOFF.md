@@ -45,6 +45,7 @@
 | 只读能力 | ✅ 店铺/订单/利润/SP广告活动实测 `complete`；平台仓库存 `complete` 但默认 0 行 |
 | 写能力 | ✅ 14 个样本干探测 `INVALID_PARAMS`（鉴权通、路由通、校验生效），**零变更**；真实执行未验证 |
 | 接入动作 | ✅ 本机 Claude Code 用户级已加 `Sellfox-MCP` |
+| ChatGPT 网页端 | ✅ `api.vilavi.cn/sellfox-mcp/<token>/mcp` + nginx 注入 key；连接器选「无需身份验证」 |
 
 ## 相关经验
 

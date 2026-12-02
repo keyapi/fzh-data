@@ -8,6 +8,16 @@ tags: [sellfox, mcp, log]
 
 # 变更日志
 
+## 2026-12-02
+
+- **新增 ChatGPT 网页端中转**：ChatGPT 连接器当前只有 OAuth / 无需身份验证 / OAuth或无需身份验证，不能填 `X-MCP-Key`。
+  在 `api.vilavi.cn`（上海测试机，与 NAS MCP 同机）新增 nginx location：随机路径 + `proxy_buffering off`，
+  注入独立子账号（`fzh.ai`）的 `X-MCP-Key`，ChatGPT 选「无需身份验证」。
+- **新增**: [reference/chatgpt-web-relay.md](reference/chatgpt-web-relay.md) — 部署、验证、排错、key 轮换；
+  [deploy/nginx-chatgpt-relay.conf.example](../deploy/nginx-chatgpt-relay.conf.example) — 不含真实 key 的模板。
+- **实测**：公网无鉴权 initialize / tools/list / `get_shop_page_list` 均 200；未知 token 与其它方法返回 404/403。
+  子账号无财务权限（利润报表 `功能权限不足`），门店/订单/库存/SP 广告可读。
+
 ## 2026-11-24
 
 - **协议改版实测**：服务端从「23 个扁平工具 + 有状态」改为「3 个元工具（`sf_discover`/`sf_describe`/`sf_execute`）+ 371 个业务工具的发现目录 + **无状态**」。
