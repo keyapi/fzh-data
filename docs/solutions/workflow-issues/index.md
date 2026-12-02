@@ -40,3 +40,4 @@ tags: [workflow-issues, index]
 | [cargo-location-tracking-source-reliability.md](cargo-location-tracking-source-reliability.md) | 「货物到哪了」查询方法：四个数据源可靠性分级 |
 | [amazon-account-period-late-submission-audit.md](amazon-account-period-late-submission-audit.md) | Amazon&新平台账期「提交异常/迟交」审计方法与规则 |
 | [workflow-copy-prod-to-test.md](workflow-copy-prod-to-test.md) | 从生产系统复制 Purchase Receipt 工作流 V3 到测试系统 |
+| [dingtalk-group-intake-to-drive.md](dingtalk-group-intake-to-drive.md) | 钉钉群历史提交 → Drive 按人收件箱：水位增量、名册门控、非组员走 `_参考资料/`、幂等与回读 |

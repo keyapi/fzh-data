@@ -72,3 +72,9 @@
 ## 6. 离职账号名单 & 在职保留
 
 不在文档里硬编码（PII）。以 **Google Sheet 台账「账号主清单」** 为准：待删填 `清理`；做完改 `已清理` / `已清(遗留)`。`保留` / `不取消` 即使状态=离职也不删。执行前先读该 worksheet。
+
+## 7. 相关经验（docs/solutions）
+
+- [`docs/solutions/developer-experience/google-drive-file-lists-but-404.md`](../docs/solutions/developer-experience/google-drive-file-lists-but-404.md) —— 文件「列表可见、账号本人能下载，但 API 读写 404」：先做同类型对照实验再归因；ID 从响应正则提取，不手抄；修不好就换文件并同步内部自引用 ID。
+- [`docs/solutions/architecture-patterns/ai-collaboration-exchange-folder.md`](../docs/solutions/architecture-patterns/ai-collaboration-exchange-folder.md) —— 多 AI 共用 Drive 的协作交换区：非权威声明、固定文件名与原 ID、单写者分工、写前基线 md5、追加批次与回读。
+

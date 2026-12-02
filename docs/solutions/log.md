@@ -7,6 +7,12 @@ tags: [solutions, log]
 
 # 变更日志
 
+## 2026-12-02（Drive 文件异常 / 钉钉入库 / AI 协作）
+
+- **新增**: `developer-experience/google-drive-file-lists-but-404.md` —— Drive 文件「列表可见、账号本人能下载，但服务账号 get/get_media/update 全 404」的排查。核心教训：**先做同类型对照实验再归因**；ID 区分大小写且必须从响应正则提取，不手抄；修不好就换文件并同步内部自引用 ID；结论标「未确证」。
+- **新增**: `workflow-issues/dingtalk-group-intake-to-drive.md` —— 钉钉群历史提交入 Drive 按人收件箱：DWS 个人身份增量、按 `resourceId` 去重、文件名解析归属、名册门控、非组员走 `00_待整理/_参考资料/`、格式约定与幂等回读。
+- **新增**: `architecture-patterns/ai-collaboration-exchange-folder.md` —— 多 AI 共用 Drive 的协作交换区协议：非权威声明、固定文件名与原 ID、单写者分工、写前基线 md5 校验、追加批次记录、写后回读比对。
+
 ## 2026-10-27（供应分型 / frePPLe / 先搜分支）
 
 - **更新**: `workflow-issues/search-first-before-implementing.md`（`last_updated: 2026-10-27`）—— 补 Case 4：**main 上 grep 不到 ≠ 项目没有**。预测（statsforecast 2.1.1）、供应净额、库存政策、交期配置分别在本地的 `keyapi/forecast-refresh-oct27`、`keyapi/supply-integrate-oct27` 分支和 PR #300；先查 `git branch -a` / `git log --all` / `gh pr list --state all` / `git ls-tree`，再决定“复用 / 接线 / 重造”。
