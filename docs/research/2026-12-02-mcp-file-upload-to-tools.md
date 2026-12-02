@@ -10,7 +10,7 @@ timestamp: 2026-12-02
 # MCP「聊天上传文件 → 工具处理」现状调研（2026-12）
 
 > **缘起**：要把 EN「Tongtool Cost Review」的两个上传按钮（上传通途订单Excel / 上传通途库存Excel）搬到 **ChatGPT 网页版** 里用，用户期望"在聊天框直接传 Excel → 处理 → 拿回 Excel"，而不是先去 EN 上传。
-> **一句话结论**：**这是行业热点且正在标准化，但截至 2026-12 仍不是 MCP 的可移植能力**；ChatGPT 有一条**专有**路径（`openai/fileParams`，工具拿"文件引用"再服务器端下载），但 **FAC 当前不实现**，所以现状下 FAC+ChatGPT 走不通；要落地需自建/扩展，并**先做 PoC 验证 ChatGPT 连接器到底传不传文件引用**。
+> **一句话结论（2026-12-02 已用 PoC 坐实）**：MCP 层面文件输入仍在标准化（File Uploads WG / SEP-2356 / SEP-2631），**不是可移植能力**；但 **ChatGPT 网页版有一条专有且已验证可用的路径** `_meta["openai/fileParams"]`——用户在聊天框上传文件，ChatGPT 把**文件引用**（`download_url`+`file_id`+`file_name`）传给工具，工具在服务器端 `download_url` 把字节拉下来。**FAC 本体不实现这条**（issue #180 deferred），所以「FAC + ChatGPT」现状走不通；**但自建一个极简 MCP 已验证端到端可用**（见第 7 节实证）。
 
 ---
 
@@ -100,3 +100,13 @@ ChatGPT 在通用 MCP Apps 之上加了自己的文件扩展（**host-specific�
 - OpenAI 社区：MCP 读文件返回 `{}` 的回归与 `content`→`text` workaround — https://community.openai.com/t/chatgpt-mcp-file-reads-return-empty-objects-across-gitea-and-nextcloud-integrations/1406893
 - FAC issue #180（维护者 deferred：MCP 不能传文件）— https://github.com/buildswithpaul/Frappe_Assistant_Core/issues/180
 - FAC PR #289 `attach_chat_file`（FACO 聊天附件，非外部 MCP）— https://github.com/buildswithpaul/Frappe_Assistant_Core/pull/289
+
+## 7. PoC 实证（2026-12-02，已跑通）
+
+为验证"ChatGPT 聊天上传文件 → MCP 工具拿字节"，在**测试 VPS**（`api.vilavi.cn`）自建了一个极简 MCP（`/mcp-probe`，单工具 `probe_file_upload`，声明 `_meta["openai/fileParams"]=["file"]`，无副作用只记日志），在 **ChatGPT 网页版**加为连接器（现只支持 `OAuth` / `无需身份验证`，PoC 用"无需身份验证"）上传真实通途订单 Excel，结果：
+
+- ChatGPT **把 `file` 传成对象**（实测 `received_type=dict`，`file_keys=["download_url","file_id","file_name"]`，`mime_type` 为 null）。
+- `file_id` 形如 `sediment://file_...`（ChatGPT 内联文件句柄）；`download_url` 形如 `https://oaisdmntprwestus.blob.core.windows.net/files/.../raw?...`（**Azure Blob**，带 SAS 时效）。
+- 服务器端 `download_url` 下载：**HTTP 200，3,273,418 字节**，`sha256=f63dfa10…`，首 4 字节 `504b0304`，`file` 判定 **Microsoft Excel 2007+**。
+
+**结论**：`openai/fileParams` + 服务器端下载**端到端可行**（自建 MCP 路线 A 成立）。两个工程注意点：① ChatGPT 现只接受 **OAuth / 无鉴权**（Bearer 令牌入口已取消，生产写入工具必须走 **OAuth**）；② `download_url` 是外部 Azure Blob（带时效 SAS），SSRF 防护应"拒绝私网 IP"而非按域名白名单（PoC 曾因白名单少了 `*.blob.core.windows.net` 被拦）。
