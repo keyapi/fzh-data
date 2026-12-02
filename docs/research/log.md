@@ -7,6 +7,15 @@ description: docs/research 目录变更历史
 
 # 变更日志
 
+## 2026-12-02
+
+- **新增**: [2026-12-02-knowledge-system-evolution-and-current-design.md](2026-12-02-knowledge-system-evolution-and-current-design.md) — 记录最终目标（捕获→检索→复用→修正的复利循环）、演进时间线与每次被推翻的原因，并明确现行结论：**唯一入口是对话内沉淀**；Google 表单与钉钉长期提交通道均已否决。
+- **废弃**: [2026-11-03-listing-knowledge-capture-governance.md](2026-11-03-listing-knowledge-capture-governance.md) — 以「Google 表单为唯一投稿入口」为核心结论，已否决；加废弃标注，仅作决策留痕。
+
+## 2026-11-03
+
+- **新增**: [2026-11-03-listing-knowledge-capture-governance.md](2026-11-03-listing-knowledge-capture-governance.md) — 为三个运营组设计轻量 Listing 知识治理流程：Google 表单统一投稿、Drive 分状态保存、AI 整理查重、人审批准，FZH 大脑默认只引用已批准标准。
+
 ## 2026-09-21
 
 - **新增**: [2026-09-21-sellfox-amazon-settlement-reports.md](2026-09-21-sellfox-amazon-settlement-reports.md) — 赛狐 API 拉 Amazon 账期报表的可行性与覆盖度实测。起点是「财务报税要各账号 Amazon 账期报表，现在只能拿 PDF 自己算」。结论：**能拉，但只有「插件获取报告」一条路，且 API 不可触发抓取**。赛狐侧三条路径实测分工：①`亚马逊原报告`（`report/center/add.json`）是**赛狐服务端生成**，报告类型枚举里**没有账期/结算**；②`自定义报表`（`custom/report/*`）是赛狐自建分析表，非 Amazon 结算文件；③`插件获取报告`（`report/center/task/getPlugPageList.json`）**唯一含账期**，靠浏览器插件在账号登录态下抓回存 COS，接口是**纯读**。旁证：`创建报告任务` 的 `reportType` 只支持 `PRODUCT_SALE_REPORT` 一个值 ⇒ 抓取只能在 UI 侧发生。

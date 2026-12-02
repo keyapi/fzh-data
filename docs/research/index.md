@@ -10,6 +10,8 @@ tags: [research, index]
 
 | 日期 | 标题 | 文件 |
 |------|------|------|
+| 2026-12-02 | **现行结论**：知识系统目标、演进与当前设计 — 对话内沉淀为唯一入口；表单与钉钉提交通道均已否决；三维状态、收件箱≠知识 | [2026-12-02-knowledge-system-evolution-and-current-design.md](2026-12-02-knowledge-system-evolution-and-current-design.md) |
+| 2026-11-03 | ~~Listing 优化经验统一投稿、审核与制度化~~（**已废弃**，表单方案被否决，仅作留痕） | [2026-11-03-listing-knowledge-capture-governance.md](2026-11-03-listing-knowledge-capture-governance.md) |
 | 2026-10-08 | key_test 生产线 vs 测试线逐文件评审清单 — 22 个冲突文件分档 + 引用关系实测（哪些真在跑/哪些死代码）+ 生产 Error Log 里的真 bug + 已建 `main-new`（以生产为基线）与备份分支 | [2026-10-08-key-test-branch-unification-review.md](2026-10-08-key-test-branch-unification-review.md) |
 | 2026-09-21 | 赛狐 API 拉 Amazon 账期报表 — **只有「插件获取报告」一条路且 API 不可触发**；90 店仅 39 店有数据、只有 6/7 两个月；fileUrls 为 1 小时签名 URL | [2026-09-21-sellfox-amazon-settlement-reports.md](2026-09-21-sellfox-amazon-settlement-reports.md) |
 | 2026-09-21 | 赛狐 Walmart 账期 API 实测 — `periodStartDate`/`periodEndDate` 真实可用，`purchaseOrder` 与 EN `Tongtool Order.platform_order_id` 100% 匹配；Wayfair/Overstock 无此路径 | [2026-09-21-sellfox-walmart-settlement-api.md](2026-09-21-sellfox-walmart-settlement-api.md) |
