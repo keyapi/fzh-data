@@ -488,3 +488,8 @@ frappe.db.rollback()
 - 落库验证：对 `TCR-2026-11-30-0001` 执行 `update_costs()` 并 commit，明细持久化 `ship=半成品 sx=96.316 first=22.95 val=36.0963` ✅。
 - 备注：测试机 `ensh`/`erpnext.vilavi.cn` 上 `frappe_assistant_core` 缺 `__version__` 会阻断临时 raw-python 脚本（与本改动无关），故以「生产只读模拟 + 上线后落库验证」为准。
 - 范围：仅改单据 `update_costs`；`_update_order_item_cost_from_bom`（订单同步）未动；未触碰其它计费/数据。
+
+**补充（FAC MCP 上传工具 + 名称可选，2026-12-03）：**
+- EN app 已有两个 FAC MCP 工具（`hooks.py assistant_tools`，随 `13f1882` 等提交在 main）：`cost_review_order_excel`（上传『通途订单Excel』→ `process_order_excel_for_costs` 列表口径，返回带成本 xlsx，不写库）与 `cost_review_stock_excel`（上传『通途库存Excel』到指定 TCR 单据 → `upload_tongtool_excel` → 导入+匹配+`update_costs`）。
+- `upload_tongtool_excel` 原本**强制**要「货品名称/规格」列；但该字段仅展示（`tongtool_item_name`），成本只需 通途SKU+仓库。已 PR #34（合并 `02ee6f4`）改为**可选**。生产验证：**2 列（通途SKU+仓库）上传成功并出三成本**（`TT0031035K0062924`@美中-FZH-DANEEY → 半成品 96.316/22.95/36.096，名称留空）。
+- 注意：`cost_review_order_excel`（订单工具）走完整通途订单表（含「商品成本」等列），给最小两列表会 `KeyError: '商品成本'`；**要 SKU+仓库 的两列入口是「库存」工具/`upload_tongtool_excel`，不是「订单」工具**。
