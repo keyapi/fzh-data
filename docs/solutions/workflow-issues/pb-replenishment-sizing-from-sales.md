@@ -3,6 +3,7 @@ okf: v0.1
 type: Reference
 title: PB 楔形枕补货量估算 — 美中 Daneey 口径、剔除断货月、6 个月覆盖
 date: 2026-10-16
+last_updated: 2026-12-03
 category: workflow-issues
 module: pb_orders
 problem_type: workflow_issue
@@ -88,6 +89,15 @@ PB 走 SPS dropship，补货靠内部在 ERPNext 下销售订单，下单 → �
 
 > 注：楔形枕家族的断货**不在**「PB 无货未发」那个台账库里（那库只收另外几个 SKU）——
 > 别只在库里翻。
+
+**逐日重建（更细的 censoring 口径，2026-12）**：若有「通途出入库明细 → 每日库存重建」的
+逐 SKU CSV（`stock_history/<sku>_daily_0517.csv`，仓 `美中-FZH-DANEEY`），可直接切区间：
+
+- 断货区间 = `available<=0` 的连续段，保留 ≥2 天或截至观测末日仍为 0 的；到货日 = 段后首次 `available>0`。
+- **连续数周只有 1 件可用不算正常有货**：另列「准断货空窗」（`0<available<=1` 连续 ≥7 天），
+  与断货区间一起 censored。2026-12 三角靠枕实测：黑100 30 天、草绿138 24 天、天蓝97 52 天仅 1 件。
+- 负库存日算断货；ongoing 段以观测末日截断，在途取最后一天。
+- 交付预估侧时，断货区间与准断货窗分开列，并附逐日 `date/sku/available/intransit/waiting` 供按天 mask。
 
 ### 6. 交付物形态
 

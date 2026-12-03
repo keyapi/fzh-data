@@ -8,6 +8,11 @@ timestamp: 2026-09-22
 
 # 变更日志
 
+## 2026-12-03（AKN 批量预判 + 断货 censoring）
+
+- 预检 6 单整单缺货：用 SPS 订单导出 CSV 的 `Ship No Later Date` 与计划到货比较，3 单需改期（重发 AKN，Ship 02/25/2027 / Delivery 03/04/2027，全部 Accepted），3 单原 ACK 已够期不动。批量初筛口径补进 `sps-portal-ia-akn-operations.md` §0。
+- 三角靠枕断货历史表（2026-08→11）用逐日库存重建切 censored 区间；新增「准断货空窗」（连续 ≥7 天仅 1 件）与断货区间分开列。方法补进 `pb-replenishment-sizing-from-sales.md` §5。
+
 ## 2026-12-01（SPS 部分缺货 AKN + 新 SKU 进 IA + 7 天补发）
 
 - 11 个 PO 的 AKN 重发（Expected 02/25/2027 / Delivery 03/04/2027），交易列表全部 Accepted；

@@ -3,7 +3,7 @@ okf: v0.1
 type: Reference
 title: SPS 门户的 IA 与 AKN 操作 — 断货后重发 Inventory Advice / PO Acknowledgement
 date: 2026-10-16
-last_updated: 2026-12-01
+last_updated: 2026-12-03
 category: workflow-issues
 module: pb_orders
 problem_type: workflow_issue
@@ -56,6 +56,9 @@ PB 断货后有两条必须在 **SPS 门户**上做的动作，此前**全无步
   `Acknowledge - No Detail or Change`，`Expected Ship/Pickup Date` 与
   `Current Scheduled Delivery` 都不填。所以「SPS 现在认为哪天发」要去 **Order** 上读，
   拿空白 ACK 当基准会误判。
+- **批量预判（2026-12-03）**：SPS 导出的订单 CSV（`check0stock order xNN ….csv`）每个 D 行
+  已带 `Ship No Later Date` 与 `Requested Delivery Date`，可先对整批做「要不要重发」初筛；
+  真正操作前仍以 Order 单据核对为准（导出与门户偶有先后）。
 
 **2026-10-19 实测（同日 4 单断货）**：
 
