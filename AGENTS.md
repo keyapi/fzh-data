@@ -208,7 +208,7 @@ uv sync
 
 > 每个模块有 `AGENT_HANDOFF.md`（Agent 参考）和 `README.md`（人读）。
 > Skill 文件在 `.agents/skills/<name>/SKILL.md`，Agent 按触发词自动加载。
-> **ERPNext 系统访问**: 测试 (`ensh.vilavi.cn`) 与生产 (`erpnext.vilavi.cn`) 均可走 FAC MCP + REST API（2026-12 起两端都装了 FAC 3.4.1）；两台服务器 SSH 也直连。**入口 / 凭证 / 常见坑** 详见 `EN_API/docs/reference/en-server-access.md`
+> **ERPNext 系统访问**: 测试 (`ensh.vilavi.cn`) 与生产 (`erpnext.vilavi.cn`) 均可走 FAC MCP + REST API（2026-12 起两端都装了 FAC 3.4.1）；两台服务器 SSH 也直连。**怎么选**：非技术同事 / 只能用 MCP 的客户端（ChatGPT 网页等）走 MCP；技术人员、脚本/批处理按需选 REST 或 MCP（MCP 工具覆盖面可能小于 API）。**入口 / 凭证 / 常见坑** 详见 `EN_API/docs/reference/en-server-access.md`
 > **ERPNext API 凭证**: 从 `EN_API/.env` 读取 `ERP_API_KEY` / `ERP_API_SECRET`，认证头 `Authorization: token <key>:<secret>`
 
 ## 关键行为规则

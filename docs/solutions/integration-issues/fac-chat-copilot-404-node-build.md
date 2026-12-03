@@ -93,7 +93,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://ensh.vilavi.cn/copilot
 - **不订阅 FAC Cloud**，也不在服务器安装 Node / 跑 `bench build`（构建完仍会停在付费墙）。
 - 保持 `enable_fac_chat = 1`（横幅不再出现；FAC Admin 的 Open chat 仍 404，已在文档注明不要点）。
 - **不改 FAC app 源码**。若将来要扩展/覆盖 FAC 的逻辑（例如把聊天后端换成自己的 DeepSeek），在**自有 app**（如 `key_test`）里用 Frappe hooks 实现（`override_whitelisted_methods`、`override_doctype_class`、自定义路由等），保持 FAC app 可正常升级。EN 的 ChatGPT 连接器（2026-09/2026-12）就是通过外接 MCP 配置实现的，没有改 FAC 源码。
-- 免费替代：FAC MCP + 外部 LLM 客户端（ChatGPT 连接器 / Claude Desktop / Claude Code / Cursor）。服务器不跑模型，无推理算力开销。
+- 免费替代：FAC MCP + 外部 LLM 客户端（ChatGPT 连接器 / Claude Desktop / Claude Code / Cursor）。它主要面向**非技术同事和只能接 MCP 的客户端**（如 ChatGPT 网页版，不能直调 REST）；技术人员/脚本仍可按需走 REST（MCP 工具覆盖面可能小于 API）。服务器不跑模型，无推理算力开销。
 
 ## 如果将来真的要启用 FAC Chat
 

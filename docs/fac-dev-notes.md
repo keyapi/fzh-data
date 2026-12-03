@@ -198,9 +198,9 @@ roles_needed = {s["allow_edit"] for s in wf["states"]} | {t["allowed"] for t in 
 | 工作流激活互斥 | 手动处理 | 手动处理 |
 
 **选择建议**：
-- 交互式查询、少量写入、需要 LLM 理解自然语言 → 优先 FAC MCP
-- 脚本/批处理/无 MCP 客户端、需要精确控制请求 → REST API
-- 两个系统共享 API 凭证，`.env.example` 已支持 `PROD_`/`TEST_` 前缀分离
+- 非技术同事、ChatGPT 网页等**只能接 MCP** 的场景 → 用 FAC MCP（不用懂 API 参数与鉴权）
+- 技术人员、脚本/批处理、需要完整字段控制或 MCP 未覆盖的操作 → REST API
+- MCP 工具集有限（24 个），**不保证覆盖全部 REST 能力**；按任务选择，两者并存
 
 > 早期版本的本节写着"生产未部署 FAC App → 只能用 REST API"，该事实已于 2026-12 失效。
 

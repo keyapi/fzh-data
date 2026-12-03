@@ -38,6 +38,12 @@ FAC（Frappe Assistant Core）把 ERPNext 的 CRUD/报表/工作流暴露为 MCP
 
 > 生产和测试的权限都跟随**登录的 ERPNext 账号**——FAC 不额外放大权限。
 
+### MCP 还是 REST？
+
+- **非技术同事 / 只能接 MCP 的客户端**（ChatGPT 网页版、Claude Desktop 等）→ 用 FAC MCP：不用理解 API 参数与鉴权细节，自然语言即可。
+- **技术人员 / 脚本与批处理 / 需要完整字段控制或 MCP 未覆盖的操作** → 用 REST API。
+- MCP 的工具集（24 个）**可能不如 REST 完整**；两端都保留 REST，不存在“上了 MCP 就不能用 API”。
+
 ---
 
 ## 客户端接入速查
