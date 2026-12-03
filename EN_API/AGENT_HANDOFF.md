@@ -226,3 +226,4 @@ curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8099   # 应返回 200
 踩过的坑与设计取舍，动手前先读：
 
 - `docs/solutions/architecture-patterns/en-end-to-end-supply-chain-fulfillment-visibility.md` —— EN 端到端供应链履约可视化蓝图 — 从销售订单到国外仓上架
+- `docs/solutions/integration-issues/tongtool-cost-status-unknown-factor-zero.md` —— 通途订单成本状态 unknown：因子 0 默认 1（非 invalid）+ BOM 三成本状态链（2026-12-03）
