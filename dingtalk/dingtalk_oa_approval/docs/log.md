@@ -6,6 +6,13 @@ title: dingtalk_oa_approval 变更日志
 
 # 变更日志
 
+## 2026-12-03（PB 月度月包提交：11 月账期）
+
+- **执行**: 按 `docs/solutions/conventions/pb-dingtalk-receipt-monthly-package.md` 提交 PB 11 月账期收款确认单：9 个结日行（**无月合计行**），附件为 9 个日 CSV 升序 + 月合并 CSV 垫底（共 10 个）。
+- **校验**: 各日 H 行合计 = 各日 `invoice/*.txt` = 合并文件 H 行合计（299 张 / $20,766.81）；合并文件 92 列、UTF-8 BOM + CRLF、首行 `Invoice Number`。
+- **查重**: 发起前按发起人 + 时间窗列实例，再按表单「账期日期」是否落在目标月筛选；无同内容单才新建。同一内容重发前，上一张必须已 `TERMINATED`。
+- **边界**: 说明性 `.txt`（文件名无金额）不参与合并；提交用无货剔除后的 `invoice/` 版本，`NotUsed` 原件不交。
+
 ## 2026-11-19（账期管道审计修复）
 
 - **修（第二轮）**: 钉钉 aflow 导出表单已改名「收款确认单」；`select_form` 增加包含匹配与菜单项诊断。日期控件选择器仍待修，附件下载可走「裁剪已有导出表 → `--mode attachments --all-originators`」。

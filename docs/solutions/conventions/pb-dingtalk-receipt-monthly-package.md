@@ -3,6 +3,7 @@ okf: v0.1
 type: Reference
 title: PB 月度钉钉销售收款确认单——日行 + 日 CSV，月合并只当最后附件
 date: 2026-11-02
+last_updated: 2026-12-03
 category: conventions
 module: pb_reconciliation
 problem_type: convention
@@ -31,6 +32,7 @@ PB（Pottery Barn）账期按 UPS 实发日后约一个月、一周两结（常�
 4. **金额口径三边一致**：各日 H 行合计 = 各日 txt 文件名小计 = 合并文件 H 行合计。去无货单后，用的是 `invoice/` 里那份已剔除文件，不是 `NotUsed` 里的原件。
 5. **读 CSV 必须认表头**。缺表头时把第一张票当列名丢掉，且若那张票金额碰巧等于被剔除的无货单，会误报「多删了一张」。程序侧：首行 `Record Type` 或 `Invoice Number` 才当表头；否则整文件当数据。摘单事故正文在 PR #297 的 `pb-invoice-csv-header-loss.md`，不要在这里重写。
 6. **提交窗**：账期自然月对应 4 号～下月 3 号那桶。例如 10 月账期在 10/4–11/3 交。同一内容上一张若已撤销（`TERMINATED`）才能重交。
+7. **发起前查重**：按发起人 + 时间窗列审批实例，再按表单「账期日期」是否落在目标账期月筛选。同账期已有 `RUNNING`/`COMPLETED` 单就不新建；同内容重发前上一张必须是 `TERMINATED`。
 
 ## Why This Matters
 

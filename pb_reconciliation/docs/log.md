@@ -8,6 +8,11 @@ timestamp: 2026-08-14
 
 # 变更日志
 
+## 2026-12-03（202611 月包）
+
+- **执行**: 9 个日文件夹先归入 `202611/`，`merge_invoices.py --month 202611 --dry-run` 逐日对 txt 全 ✔，再 `--write` 生成 `PB invoice 合并 202611.csv`（299 张 / $20,766.81）。
+- **钉钉**: 9 个结日行 + 10 个附件（9 个日 CSV 升序，月合并垫底）；提交后回读，表单金额、附件顺序与本地文件一致。
+
 ## 2026-11-02
 - **惯例**: 钉钉销售收款确认单的 PB 月包——表单只按结日一行（新平台 / PotteryBarnUS / USD），**不要**填月度总金额行。日 CSV 按升序附上后，最后再附 `merge_invoices.py` 产出的 `PB invoice 合并 YYYYMM.csv`（新财务要整月一份）。日文件夹须先归进 `YYYYMM/`。详见 `docs/solutions/conventions/pb-dingtalk-receipt-monthly-package.md`。
 - **交叉**: 摘单后 CSV 丢表头会让下游少读一张票（金额碰巧相同时更像「多删了一张」）——正文在 PR #297 `pb-invoice-csv-header-loss.md`，合并前不要在 main 当已存在。

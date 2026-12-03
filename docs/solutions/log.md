@@ -7,6 +7,11 @@ tags: [solutions, log]
 
 # 变更日志
 
+## 2026-12-03（PB 11 月月包提交）
+
+- **更新**: `conventions/pb-dingtalk-receipt-monthly-package.md` —— 增加「发起前查重」（按表单账期日期匹配目标月；同内容重发须上一张 `TERMINATED`）。
+- **记录**: `dingtalk_oa_approval/docs/log.md`、`pb_reconciliation/docs/log.md` 补 2026-12-03 执行条目：11 月账期 9 个结日行 + 10 个附件（月合并垫底），299 张 / $20,766.81，回读一致。
+
 ## 2026-11-19（账期 7–10 月端到端审计与第二轮修复）
 
 - **新增**: `workflow-issues/amazon-period-source-corrections-and-e2e-gate.md` —— E2E 独立复核查出源定稿错数（7 月 JohnaSE 100 倍）与 4 条账号错归属；修正凭据 + corrected 副本、写前硬门禁、run manifest、人民币补列。
