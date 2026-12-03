@@ -28,6 +28,10 @@ related_components:
 
 # AGENTS.md Missing ERPNext Environment Access Distinction
 
+> **2026-12-03 更新**：本记录写于 2026-07，描述的是当时"生产只有 REST、测试才有 FAC MCP"的事实。
+> 2026-12 起生产站也已安装 FAC（3.4.1），测试与生产都能走 FAC MCP，生产 REST 仍可用。
+> 当前事实以 [docs/fac-mcp-setup.md](../../fac-mcp-setup.md) 为准；下文相关表述属于历史记录。
+
 ## Context
 
 An AI agent (Claude Code) was asked to investigate an ERPNext permission issue on the production system (`erpnext.vilavi.cn`). The agent defaulted to using FAC MCP tools — which only work on the test system (`ensh.vilavi.cn`) — and wasted several rounds of tool calls before the user intervened and pointed out that production uses REST API, not MCP.

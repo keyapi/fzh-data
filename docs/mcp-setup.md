@@ -21,7 +21,7 @@ timestamp: 2026-09-18
 | **free-web-tools** | 网页搜索，免费无需 Key（质量次于 Tavily） | 无 | 不想注册 Key 的同事 |
 | **Playwright** | 浏览器自动化（通途 / 赛狐网页操作） | 无 | 做网页自动化才装 |
 | **通途 ERP2** | 查通途 SKU / 订单 / 仓库 | `tongtool_api/.env` | 做通途相关才装 |
-| **FAC（ERPNext）** | 查改 ERPNext 数据、报表、工作流 | OAuth 账号 | 做 ERPNext 相关才装。⚠️ **仅测试环境** `ensh.vilavi.cn` |
+| **FAC（ERPNext）** | 查改 ERPNext 数据、报表、工作流 | OAuth 账号 | 做 ERPNext 相关才装。**测试 `ensh.vilavi.cn` + 生产 `erpnext.vilavi.cn` 均可用**；免费 MCP ≠ 付费的 FAC Chat，见 [fac-mcp-setup.md](fac-mcp-setup.md) |
 | **Notion** | 读写 Notion 页面 / 数据库 | OAuth | 用 Notion 记事的同事 |
 
 ### 成本提醒（实测）

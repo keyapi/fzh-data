@@ -208,7 +208,7 @@ uv sync
 
 > 每个模块有 `AGENT_HANDOFF.md`（Agent 参考）和 `README.md`（人读）。
 > Skill 文件在 `.agents/skills/<name>/SKILL.md`，Agent 按触发词自动加载。
-> **ERPNext 系统访问**: 生产 (`erpnext.vilavi.cn`) → REST API, 测试 (`ensh.vilavi.cn`) → FAC MCP + REST API；两台服务器 SSH 也直连。**入口 / 凭证 / 常见坑** 详见 `EN_API/docs/reference/en-server-access.md`
+> **ERPNext 系统访问**: 测试 (`ensh.vilavi.cn`) 与生产 (`erpnext.vilavi.cn`) 均可走 FAC MCP + REST API（2026-12 起两端都装了 FAC 3.4.1）；两台服务器 SSH 也直连。**入口 / 凭证 / 常见坑** 详见 `EN_API/docs/reference/en-server-access.md`
 > **ERPNext API 凭证**: 从 `EN_API/.env` 读取 `ERP_API_KEY` / `ERP_API_SECRET`，认证头 `Authorization: token <key>:<secret>`
 
 ## 关键行为规则
@@ -269,7 +269,7 @@ AGENTS.md                        ← 你正在读的，项目总纲 + 路由地�
 | 类别 | 篇数 | 什么时候读 |
 |------|-----|-----------|
 | `workflow-issues/` | 40 | 账期对账、迟交/错位、跨期结算、批处理流程 |
-| `integration-issues/` | 32 | API 鉴权 / 限流 / 字段长度 / OIDC / Webhook 等集成踩坑 |
+| `integration-issues/` | 33 | API 鉴权 / 限流 / 字段长度 / OIDC / Webhook 等集成踩坑 |
 | `architecture-patterns/` | 21 | 「这个管道/系统为什么这样设计」 |
 | `tooling-decisions/` | 15 | 脚本、工具选型、产出校验 |
 | `developer-experience/` | 15 | Windows / worktree / MCP / Colab 等本机环境坑 |

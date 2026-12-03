@@ -1,9 +1,18 @@
+---
+okf: v0.1
+type: Guide
+title: FAC 开发实战笔记
+description: FAC MCP 工具能力、限制与踩坑（Lesson 62–73）
+tags: [fac, erpnext, mcp, lessons]
+timestamp: 2026-12-03
+---
+
 # FAC 开发实战笔记
 
-> 最后更新：2026-06-09  
+> 最后更新：2026-12-03
 > 面向：B 类技术开发同事  
 > 前提：已部署 FAC MCP（见 [fac-mcp-setup.md](fac-mcp-setup.md)）  
-> 用途：记录了在测试站使用 FAC 过程中发现的能力、限制和踩坑经验
+> 用途：记录了在测试站/生产站使用 FAC 过程中发现的能力、限制和踩坑经验
 
 ---
 
@@ -179,19 +188,21 @@ roles_needed = {s["allow_edit"] for s in wf["states"]} | {t["allowed"] for t in 
 
 ## Lesson 68: FAC MCP vs REST API 分工
 
-**双系统现状**：
+**现状（2026-12-03）**：测试（`ensh.vilavi.cn`）与生产（`erpnext.vilavi.cn`）都已安装 FAC 3.4.1，FAC MCP 与 REST API 在两端并存。
 
-| 操作 | FAC MCP (测试) | REST API (生产) |
+| 操作 | FAC MCP（测试/生产） | REST API（测试/生产） |
 |------|:-:|:-:|
 | 查询 Workflow | ✅ | ✅ |
 | 创建 Workflow (含子表) | ✅ | ✅ |
 | 创建依赖记录 | ✅ | ✅ |
 | 工作流激活互斥 | 手动处理 | 手动处理 |
 
-**教训**：
-- 生产系统未部署 FAC App → 只能用 REST API
-- 测试系统有 FAC MCP → 优先用 MCP 操作
-- 两个系统当前共享 API 凭证，`.env.example` 已支持 `PROD_`/`TEST_` 前缀分离
+**选择建议**：
+- 交互式查询、少量写入、需要 LLM 理解自然语言 → 优先 FAC MCP
+- 脚本/批处理/无 MCP 客户端、需要精确控制请求 → REST API
+- 两个系统共享 API 凭证，`.env.example` 已支持 `PROD_`/`TEST_` 前缀分离
+
+> 早期版本的本节写着"生产未部署 FAC App → 只能用 REST API"，该事实已于 2026-12 失效。
 
 ---
 
@@ -242,6 +253,24 @@ roles_needed = {s["allow_edit"] for s in wf["states"]} | {t["allowed"] for t in 
 □ 5. 验证: fetch 回来逐条对比
 □ 6. (可选) 设置 is_active=1
 ```
+
+---
+
+## Lesson 73: FAC Chat 是付费 SaaS，`/copilot` 404 不是开关问题
+
+**现象**：安装 FAC 3.x 后 Desk 顶部出现 "FAC Chat is installed…"，点 "Switch on FAC Chat" 跳 `/copilot` 显示"页面不存在"。
+
+**根因（两层，缺一不可）**：
+
+1. **UI 从未构建**：FAC Chat 前端是 Vite 构建产物，要求服务器 **Node ≥ 22.12**；两台 EN 服务器只有 Node 18.19，因此以下产物缺失，`/copilot` 必然 404，Desk 浮动窗也不会出现：
+   - `frappe_assistant_core/www/copilot.html`
+   - `frappe_assistant_core/public/chat/spa/`
+   - `frappe_assistant_core/public/chat/widget-app/`
+2. **即使构建成功也需付费**：FAC Chat 由 **FAC Cloud** 订阅驱动，官方明确 **no BYO-LLM**（不能用自带 DeepSeek/OpenAI Key）。Raven 里的 FAC Bot 同样依赖 FAC Cloud。
+
+**结论**：不订阅就忽略横幅和 FAC Admin 的 "Open chat"；免费路径是 **FAC MCP**（外部客户端 + 自己的 LLM，服务器不跑模型）。若将来订阅：装 Node ≥ 22.12 → `bench build --app frappe_assistant_core` → `bench clear-cache`。**不要直接改 FAC app 源码**。
+
+**证据与排查**：[FAC Chat /copilot 404 记录](solutions/integration-issues/fac-chat-copilot-404-node-build.md)
 
 ---
 

@@ -16,6 +16,8 @@ tags: [erpnext, lessons]
 排查生产工单必须用 REST API 直连 `erpnext.vilavi.cn`。
 `.mcp.json` 中没有标注，导致初次查询返回 0 结果。
 
+> **2026-12-03 更新**：生产站也已安装 FAC（3.4.1）。`.mcp.json` 默认仍指向测试；接生产需单独配置 URL。上面“生产必须 REST”的结论已过时。
+
 → 建议: 在 `.mcp.json` 加注释标注系统环境。
 
 ### 2. owner ≠ employee
