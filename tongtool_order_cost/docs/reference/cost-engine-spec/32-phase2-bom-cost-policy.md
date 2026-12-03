@@ -51,9 +51,13 @@ tags: [cost, bom, phase2, disabled-item, curve-pillow, method-diff]
     目的地 valuation 就是全部成本（皮壳/绍兴/头程=0）→ 二次加工=valuation。必须同时满足
     「皮壳=0、绍兴=0、valuation>0」，缺一不改；目前仅棉包（KS0050）符合。
 - **美国本地产品成本三件套**（KS0050 棉包）：产品物料**不建 BOM**（BOM Cost List `cost_fg=0`；
-  ERPNext 禁止空 BOM，不要造零成本占位物料）；`USNJBZCP#KS0050-<尺寸>` / `USTXBZCP#KS0050-<尺寸>`
-  BOM = PP 棉 kg × 美国采购价 + 5 分钟包装工时（16.607 元/h）；物料组 `棉包`
-  `custom_shipment_type_to_branch=成品`，报告按 `custom_model_id + 尺寸` 取 valuation。
+  ERPNext 禁止空 BOM，不要造零成本占位物料）；成本来自配套物料 `USTXBZCP#KS0050-<尺寸>` 的 BOM
+  = PP 棉 kg × 15.0（「美中USTX标准采购」）+ 包装工序 **44 元/件**（time 13.06672min × hour_rate 202.04，
+  净工价 167.8+34.24）→ total = raw + 44（2.2/5/10/15/20/30LB = 59/78.5/111.5/146/180.5/248）；
+  物料组 `棉包` `custom_shipment_type_to_branch=成品`，报告按 `custom_model_id + 尺寸` 取该 BOM `total_cost`
+  （无 BOM 才回退 valuation；成品 `valuation_rate` 仅兜底）。**USNJ 版仍为** PP×14.8 + 5min×16.607（待定，
+  2026-12-03 只动了 USTX）。两套报表 v1(`BOM Cost List`)/v2(`BOM Cost List V2`) 取 `ustx_valuation_rate`
+  逻辑一致（active+default BOM total，无则 valuation）。
 - **FBA 绍兴二次 = `cost_sxbzcp`**（成品包装成本已含半成品包装；`sx_cost_all = cost_fg + cost_sxbzcp` 在 95/113 行实测成立），不再用 `sx_cost_all−cost_fg`。
 - 二次加工规则**对全部 method 生效**；无目的地 BZCP BOM 时 rate=0（本数据中成品 method 均如此）。
 - **method 规则**（2026-11-10 定案）：

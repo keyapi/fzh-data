@@ -125,6 +125,8 @@ Workbook 标题：`通途订单202606-特殊规则`（1.7.0 用）、`通途订�
   —— 皮壳/头程/二次加工/绍兴二次加工的确切 pandas、仓库→成本来源编码、美中口径不对称的代码证据。
 - [EN 直接采购件用「自套 BOM」出成本惯例 + 骨架缺口](../docs/solutions/architecture-patterns/en-direct-purchase-self-bom.md)
   —— 订单成本码为空时，先查物料有没有自套 BOM / 在不在皮壳平均表（`WL-shape-frame` 骨架就是漏项）
+- [棉包 KS0050 计价改为配套物料 BOM（44 元/件）与两套报表同口径](../docs/solutions/workflow-issues/tongtu-ks0050-cotton-pack-bom-pricing.md)
+  —— 成品 valuation → USTXBZCP BOM；v1/v2 报表同口径；改已提交 BOM 的 frappe 写法与本地快照/167 列表刷新
 
 ## 凭证
 
@@ -243,15 +245,24 @@ uv run python -m tongtool_order_cost.tongtu_cost_engine.cli build-order-tabs --m
 - **差异主因**：美中二次加工改用目的地 valuation（旧表误用绍兴/半成品）；1104 BOM 皮壳；
   FBA 绍兴二次=`cost_sxbzcp`、二次=0；2 个包裹尾程手工修正 −586.67。
 - **美国本地产品（棉包 KS0050）架构**：产品不建 BOM（`cost_fg=0`）；
-  `USNJBZCP#/USTXBZCP#KS0050-<尺寸>` BOM = PP 棉 kg × 美国采购价 + 5 分钟 × 16.607 元/h；
+  成本来自配套物料 `USTXBZCP#KS0050-<尺寸>` 的 BOM = PP 棉 kg × 15.0（价目表「美中USTX标准采购」）
+  + 包装工序 **44 元/件**（time_in_mins=13.06672 × hour_rate=202.04＝美中USTX包装净工价 167.8+34.24），
+  total = PP用量×15.0 + 44（2.2/5/10/15/20/30LB = **59/78.5/111.5/146/180.5/248**）；
   物料组 `棉包` 发货类型=成品。引擎例外：**成品 + cost_fg=0 + 绍兴=0 + 目的地 valuation>0
-  → 二次加工=valuation**（皮壳/绍兴/头程=0）。规则见 `cost-engine-spec/32`。
+  → 二次加工=valuation**（皮壳/绍兴/头程=0，只计一次）。规则见 `cost-engine-spec/32`。
+- **2026-12-03 棉包计价改为 BOM 口径**（原为成品 valuation）：`USTXBZCP#KS0050` 六个 BOM 的包装工序
+  由「5min×16.607 占位」改为「13.06672min×202.04=44 元」；USNJ 版仍旧口径（待定，本任务未动）。
+  两套报表 `BOM Cost List`（key_test，v1）与 `BOM Cost List V2` 的「美中加工成本」**同口径**：
+  均取该 USTXBZCP 物料 `is_active=1,is_default=1` BOM 的 `total_cost`，无则回退 `Item.valuation_rate`；
+  成品 `valuation_rate` 仅作兜底（BOM 存在时不使用）。10 月三表已按新成本写回：
+  二次加工/1件成本/订单总成本 各 **+3,324.05**、订单利润 **−3,324.05**（78 行，系数列 ×1.2 同步）。
 - **别名登记**：FBA 3 个 Rosoon SKU 已写入 EN `customer_items.ref_code`；本地补丁
   `config/item_alias_overrides.csv`。美国销售尺寸 138 = EN 140。
 - **大件云仓**：第三方大件（金属文件柜）显式零成本 `third_party_warehouse`，不按未登记阻断。
 - **已用 EN 报表验证**（`BOM Cost List V2`，filters 见 `build-order-tabs.md`）：KS0050 六个尺寸
-  `cost_fg=0 / cost_sxbzcp=0 / shipping_method=成品`，USNJ/USTX valuation 正确（5LB=35.4239/35.8839）。
-  日报表带 `show_ref_code=1` 会按每个客户码重复行；本地导出用 `show_ref_code=0` 或按 `item_fg` 去重。
+  `cost_fg=0 / cost_sxbzcp=0 / shipping_method=成品`；USTX 5LB=78.5（2026-12-03 新口径），
+  USNJ 5LB=35.42（仍旧口径）。日报表带 `show_ref_code=1` 会按每个客户码重复行；
+  本地导出用 `show_ref_code=0` 或按 `item_fg` 去重。
 
 ### 坑：皮壳成本=0 疑似成品 BOM 缺失（2026-11-26）
 

@@ -109,6 +109,25 @@ delta         = new_total − total_cost
 
 > 口径提醒：上述 sum 是「每张 BOM 各计一次」的等权求和；换算成某月金额需按该 USTX 物料的**发货/生产数量**加权。逐行结果见 `ustx_bom_ops.csv`。
 
+## 棉包（KS0050）专用口径与 v1 报表同口径（2026-12-03）
+
+- **v1 = v2 同口径**：`BOM Cost List`（app `key_test`，v1）与 `BOM Cost List V2`（`work_order_task`）的
+  `get_item_valuation_rate` 代码完全一致——取该 USTXBZCP 物料 `is_active=1,is_default=1` BOM 的 `total_cost`，
+  无则回退 `Item.valuation_rate`。故**改 BOM 即同时改两套报表**的「美中加工成本」，无需改报表；
+  实测两报表对 6 个棉包产品返回相同 `ustx_valuation_rate`（59/78.5/111.5/146/180.5/248）。
+- **棉包 KS0050 人工口径**（老板 2026-12-03 定）：物料之外的加工费按 **44 元/件** 固定；
+  用净工价 202.04（167.8+34.24）反算工时 **13.06672 min**（=44×60/202.04）。
+  `USTXBZCP#KS0050-<尺寸>-001` 包装工序由「5min×16.607 占位」改为 `time_in_mins=13.06672, hour_rate=202.04`
+  → `operating_cost=44`；PP 行保持 qty kg × 15.0（价目表「美中USTX标准采购」）。
+  total = PP用量×15 + 44 = **59/78.5/111.5/146/180.5/248**（2.2/5/10/15/20/30LB）。
+- **写入方式**：已提交 BOM 的子表/Cost 字段 **REST PUT 报 `UpdateAfterSubmitError`**，须 SSH 服务器侧
+  `frappe` 脚本：改 `operations` 后设 `flags.ignore_validate_update_after_submit=True` →
+  `doc.save()`（经 `BOM.validate → calculate_cost(update_hour_rate=False)` 保留显式 hour_rate）→
+  `doc.update_cost(update_parent=False, from_child_bom=True, update_hour_rate=False)` 落库 → `reload()` 断言。
+- **USNJ 版**（`USNJBZCP#KS0050-<尺寸>`，PP 价 14.8）本轮**未动**，待用户另定。
+- **10 月影响**：`通途订单202610` 三表已按新成本写回；二次加工/1件成本/订单总成本 各 **+3,324.05**、
+  订单利润 **−3,324.05**（78 行，USD 系数列 ×1.2 同步 +3,988.87）。7/8/9 月已交财务，不动。
+
 ## 未证实 / 存疑
 
 1. **Sheet 是快照**：sheet 里的「美中加工成本, USTX」是 **2026-09-03** 的默认 BOM；此后（如 2026-09-15）部分物料新增 BOM 并改了默认，故今天按 `is_active+is_default` 复跑的值与 sheet 旧值不同（例：`USTXBZCP#KS0455-92x56x75` sheet=206.479 对应 -001；现默认 -006=90.306）。

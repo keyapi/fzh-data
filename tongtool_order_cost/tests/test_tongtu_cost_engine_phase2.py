@@ -196,6 +196,8 @@ def test_us_local_finished_uses_destination_valuation(tmp_path):
     assert row["绍兴二次加工成本"] == 0
     assert row["头程运费金额"] == 0
     assert row["二次加工成本"] == 71.767833  # 35.8839167 × 2
+    # 只计一次：单位成本 = 皮壳(0)+绍兴(0)+目的地加工(valuation)，不因 valuation 再叠加
+    assert abs(row["1件成本(不含头程)"] - 35.8839167) < 1e-6
     assert p2.stats["phase2_us_local_rows"] == 1
 
 
