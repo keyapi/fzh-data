@@ -56,7 +56,7 @@ uv run python erpnext/scripts/gen_report.py
 
 ## 重要提醒
 
-- `fac` MCP 连接**测试系统** (ensh.vilavi.cn)，生产用 REST API (erpnext.vilavi.cn)
+- FAC MCP 测试/生产都可用（`.mcp.json` 默认指向测试 `ensh.vilavi.cn`；接生产需单独配 URL）；REST API 两端也可用
 - `owner` ≠ `employee`! employee 在 `time_logs` 子表
 - `time_logs` 只在单条 JC 查询时返回，列表查询不包含子表
 - API 凭证在 `EN_API/.env`，key/secret 不提交 git

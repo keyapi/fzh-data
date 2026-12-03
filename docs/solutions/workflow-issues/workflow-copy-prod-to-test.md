@@ -92,6 +92,8 @@ tags: [erpnext, workflow, prod-to-test, fac-mcp, rest-api]
 > 测试系统有 FAC MCP，可以创建/修改文档。
 > 两个系统当前使用相同的 API Key/Secret。
 
+> **2026-12-03 更新**：生产站现已安装 FAC 3.4.1，也可走 FAC MCP；本记录保留当时（仅 REST）的操作路径。
+
 ### Step 1: 查询生产系统工作流
 
 ```python

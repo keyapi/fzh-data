@@ -13,6 +13,7 @@ tags: [solutions, index]
 
 | 日期 | 标题 | 文件 |
 |------|------|------|
+| 2026-12-03 | FAC Chat 横幅点开关后 /copilot 404 —— Node 版本不足 + FAC Cloud 付费边界 | [integration-issues/fac-chat-copilot-404-node-build.md](integration-issues/fac-chat-copilot-404-node-build.md) |
 | 2026-11-24 | 赛狐官方 MCP 换协议——子账号 X-MCP-Key 开通 + 元工具发现目录（零副作用验证写能力） | [integration-issues/sellfox-mcp-subaccount-key-metatool-protocol.md](integration-issues/sellfox-mcp-subaccount-key-metatool-protocol.md) |
 | 2026-11-23 | Google 按「具体 IP」判地区 —— 日本节点仍跳 google.com.hk 的定界与换节点 | [integration-issues/google-geoip-per-ip-hk-redirect-node-selection.md](integration-issues/google-geoip-per-ip-hk-redirect-node-selection.md) |
 | 2026-11-19 | 钉钉 aflow 导出工具 UI 漂移：表单改名与日期控件选择器失效 | [developer-experience/dingtalk-aflow-export-ui-drift.md](developer-experience/dingtalk-aflow-export-ui-drift.md) |

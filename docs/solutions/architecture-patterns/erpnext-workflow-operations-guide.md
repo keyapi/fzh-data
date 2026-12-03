@@ -64,6 +64,8 @@ roles_needed = {s["allow_edit"] for s in wf["states"]} | {t["allowed"] for t in 
 
 生产和测试使用不同的访问方式：
 
+> **2026-12-03 更新**：两端现均有 FAC MCP 与 REST（FAC 3.4.1）。下表是“用 MCP 还是 REST”的工具选择示例，不代表某端只能用其一。
+
 | 操作 | 生产 (REST API) | 测试 (FAC MCP) |
 |-----------|----------------------|----------------|
 | 查询 Workflow | `GET /api/resource/Workflow/{name}` | `get_document("Workflow", name)` |

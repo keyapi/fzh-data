@@ -283,7 +283,7 @@ encoding="utf-8", errors="replace"
 
 **环境差异**:
 - **测试系统** (`ensh.vilavi.cn`): 有 FAC MCP，用 `mcp__fac__create_document` / `mcp__fac__update_document`
-- **生产系统** (`erpnext.vilavi.cn`): 无 FAC MCP，用裸 REST API（`EN_API/` 的 `ErpnextClient`）
+- **生产系统** (`erpnext.vilavi.cn`): 2026-12 起也有 FAC MCP（3.4.1）；既有脚本仍用 `EN_API/` 的 `ErpnextClient`（REST）
 
 **同步顺序**: 测试系统 → 确认 → 生产系统 → NAS（`leaf_group_ops.py setup LGKSxxxx`）
 

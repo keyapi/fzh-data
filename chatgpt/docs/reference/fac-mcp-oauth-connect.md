@@ -13,6 +13,8 @@ timestamp: 2026-09-20
 > **通用要求**（认证方式、回调地址、与 Claude Desktop 的差异）见 [connector-requirements.md](connector-requirements.md)
 > **状态**：服务端能力已实测通过；**ChatGPT 侧端到端尚未验证**（需人工点授权，见文末）
 
+> **2026-12-03 更新**：生产站同路径 `https://erpnext.vilavi.cn/api/method/frappe_assistant_core.api.fac_endpoint.handle_mcp`，OAuth 元数据同样可用；用户已在 ChatGPT 中分别配置测试/生产两个连接器（2026-09 / 2026-12-02）。下文仍以测试站为例。
+
 ---
 
 ## 表单怎么填
