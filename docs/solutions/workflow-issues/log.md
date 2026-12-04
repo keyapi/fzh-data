@@ -7,6 +7,10 @@ tags: [solutions, workflow-issues, log]
 
 # workflow-issues 变更日志
 
+## 2026-12-04
+- **新增**: `tongtu-pack-suffix-misregistration-not-set-bom.md` —— 平台名带「4件套」的一体化产品被误判为组合装、新建 SET4 挪通途 SKU、污染主表（皮壳 +22,470）后回滚；件套判据改为看平台 SKU 的 `-4PCS/-2pC/-3pC/-12PCS` 后缀与登记（`customer_items.ref_code`），不看产品名；两例登记错误（SUS-RBQW-Beige60-4pcs / DM-Grey90-4pcs）留 10 月处理。
+- **新增**: `tongtu-tcr-final-freight-and-disabled-warehouse.md` —— 尾程源改 EN TCR `最终尾程费用`（`build_raw_from_tcr` 令 `物流商运费:=最终尾程费用`）；`FZH-DANEEY-成品仓/半成品仓`（9 月才停用）7/8 月用「含两仓」结果级合并保留；新增 R1 重复计成本/整套缺失/普通品零成本 fail 门禁、R2 info-only；9 月差 248.41=两笔退款单剔除。
+
 ## 2026-11-26
 - **新增**: `tongtu-missing-finished-bom-zero-shell-cost.md` —— 1104 BOM 有 14 个成品 `bom_fg` 空（`cost_fg=0`）只剩 `cost_sxbzcp`，method=皮壳 → 皮壳成本被静默丢成 0；202607/08/09/10 命中 50/45/32/36 行。已加 build `warn` 门禁 + `known_zero_shell_allowlist.csv`。
 

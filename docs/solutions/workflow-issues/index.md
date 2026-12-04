@@ -46,3 +46,5 @@ tags: [workflow-issues, index]
 | [amazon-account-period-late-submission-audit.md](amazon-account-period-late-submission-audit.md) | Amazon&新平台账期「提交异常/迟交」审计方法与规则 |
 | [workflow-copy-prod-to-test.md](workflow-copy-prod-to-test.md) | 从生产系统复制 Purchase Receipt 工作流 V3 到测试系统 |
 | [tongtu-order-universe-invalid-split-fba.md](tongtu-order-universe-invalid-split-fba.md) | 通途订单全集：作废原单、拆分子单、原始表与 FBA 销量表的口径陷阱 |
+| [tongtu-pack-suffix-misregistration-not-set-bom.md](tongtu-pack-suffix-misregistration-not-set-bom.md) | 平台名「4件套」≠组合装：产品名误导 + 平台 SKU 后缀错登记致少计；SET4 误建回滚与件套判据 |
+| [tongtu-tcr-final-freight-and-disabled-warehouse.md](tongtu-tcr-final-freight-and-disabled-warehouse.md) | 尾程改以 EN TCR「最终尾程费用」为准 + 停用仓整类丢失要保留 + 重复/缺失门禁 |

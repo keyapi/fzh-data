@@ -7,6 +7,12 @@ tags: [solutions, log]
 
 # 变更日志
 
+## 2026-12-04
+
+- **新增**: `workflow-issues/tongtu-pack-suffix-misregistration-not-set-bom.md` —— 平台名「4件套」≠组合装：通途产品名误导 + 平台 SKU 后缀错登记致少计；SET4 误建回滚；件套判据改为看 `-4PCS/-2pC/-3pC/-12PCS` 后缀与 `customer_items.ref_code` 登记。
+- **新增**: `workflow-issues/tongtu-tcr-final-freight-and-disabled-warehouse.md` —— 尾程改以 EN TCR `最终尾程费用` 为准 + 停用仓（9 月才停用）7/8 月须保留 + 重复/缺失门禁（R1 fail / R2 info-only）。
+- **新增**: `tooling-decisions/tongtool-special-rule-writeback-local-regen.md` —— 本地重建「特殊规则-写回」105 列规则后表：joined 运营人员键 + 1.7.0 + 关尾程覆盖保运费=基础；含数值类型崩、GS 列读取截断、凭证在父仓库等坑。
+
 ## 2026-11-27
 
 - **新增**: `workflow-issues/tongtu-missing-finished-bom-zero-shell-cost.md` —— 皮壳成品 BOM 缺失（`bom_fg` 空、`cost_fg=0`）致皮壳成本静默=0；借用同「品类-面料-尺寸」其它颜色补齐（众数 + 跨面料 override），202610 借回 +3,268.23 并写回三表。

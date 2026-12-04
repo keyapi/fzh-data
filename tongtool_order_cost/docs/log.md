@@ -5,6 +5,13 @@ title: tongtool_order_cost 变更日志
 ---
 # 变更日志
 
+## 2026-12-04
+- **7-9月基础表按 EN「最终尾程费用」重算 + 含两仓 + 门禁 + 主表写回**：`build_raw_from_tcr.py` 把 EN TCR 最终尾程当 `物流商运费`；`FZH-DANEEY-成品仓/半成品仓`（9月才停用）在 7/8 月用「含两仓」结果级合并保留。新增门禁 R1 整套+组件重复计价(fail)/整套缺失(fail)/普通品零成本(fail)，R2 同单同SKU多行仅统计。主工作簿 7/8/9 三表 readback 0；self 9,552/10,819/6,219，运费 709,872.31/723,099.42/350,354.47。
+- **SET4 误建事故已回滚**：曾把「欧式床头靠枕-花边款 4件套」误判为 4 件套件，在 EN 建 10 个 `KS0321-HLR-*-SET4-*` 并挪通途 SKU、污染主表；已把 12 个通途 SKU 挪回单品、删除 SET4 物料/BOM/属性值，主表按未打补丁输入重写（readback 0）。这是一体化单品，非套件。
+- **Codex 独立复核**：EN 映射/SET4 清空/利润恒等/运费守恒(9月差248.41=两笔退款单剔除)/KS0405 归零 全部 PASS。
+- **已知问题（待 10 月处理）**：平台 SKU 带 `-4PCS/-2pC/-3pC/-12PCS` 可能是真多件且通途 SKU 被错登记到无后缀单件 → 少算。点名 `SUS-RBQW-Beige60-4pcs`(应 `TT0031085K0063341-4pcs`)、`SUS-RBQW-DM-Grey90-4pcs`(应套件 `TT0031086K0063344-4pcs`)。详见 AGENT_HANDOFF。
+- **特殊规则工作簿（`-特殊规则`）仍为旧数据（11-12/11-20 写），待接线 `engine_170 → gs_full_replace --book` 后重生成。**
+
 ## 2026-11-27
 - **皮壳成品 BOM 缺失 → 借用补齐**：1104 BOM 有 142 个 `皮壳 + bom_fg空 + cost_fg=0` 物料（含 4 个 XER 误停用、KS0001-CMGDTH/CMM/MM/TR/HLR、KS0464）。新增 `_apply_finished_bom_borrow`：借同「品类-面料-尺寸」其它颜色 `cost_fg`（众数），整族缺 BOM 的个例走 `config/finished_bom_borrow_overrides.csv` 跨面料指定（MM-153←CMM-153=64.93、KS0464-FHXYR←MSTWB=43.228）。只改派生 `out/bom_cost_borrowed_<月>.csv`，原始 1104 BOM 不动；审计 `out/finished_bom_borrow_audit_<月>.csv` + manifest。新增 `warn` 门禁「皮壳成本=0但产品有成本」（借完为 pass）。
 - **202610 借入并写回**：self 皮壳 +3,268.23、总成本 1,856,044.80→1,859,313.03、利润 −3,268.23；FBA Δ0；merged 同步 +3,268.23；三表 readback 0（self 保留 `补发费用` 167 列）。7/8/9 月**不重算**（已提交财务）。

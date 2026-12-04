@@ -324,3 +324,14 @@ uv run python -m tongtool_order_cost.tongtu_cost_engine.cli build-order-tabs --m
 - **新增门禁（build_tabs）**：R1 整套+组件都计价（fail）、整套成本缺失（fail）、普通品成本=0（fail）；R2 同单+同SKU多行仅统计不拦（多包裹/多件正常）。`config/whole_component_relations.csv` 只 6133→-2；调研确认无其它跨KS整套/组件零成本（其它套装各有独立BOM，登记会清零→不建议）。
 - **主工作簿 7/8/9 三表已写回 readback 0**。Δ（旧GS→新）：运费 7 +680.08 / 8 +23,602.77 / 9 −73,314.72；皮壳 7 +3,999.54 / 8 +3,498.69 / 9 +1,949.64；订单总成本 7 +4,370 / 8 +27,424 / 9 −69,831；利润 对应反向（9 月 +69,831，旧尾程偏高修正）。键漂移 7月5、8月1（同一订单，仅平台SKU合并/加后缀→`--allow-key-drift`）。
 - **特殊规则工作簿（`-特殊规则`）本次未动**：按“先基础、之后再说特殊规则”。本地 `run_audit_170/audit_special_rules_170` 只产审计 xlsx，未接 GS 特殊表写回；`engine_170.apply_special_rules` 需接线到 `gs_full_replace --book 通途订单<月>-特殊规则` 才能重生成。
+- **Codex 复核（2026-12-04）**：EN 12 映射回单品 PASS、SET4 清空 PASS、利润恒等 7/8/9 逐行 0 误差 PASS、9 月运费差 248.41=special_orders 两笔退款单(DY-LAPW-25883/25909)有意剔除 PASS、KS0405 整套/脚凳归零 3 个月异常组 0 PASS。
+- **⚠️ 已知问题（待办，下次算 10 月处理，本次不改）——平台 `-4PCS/-2pC/-3pC/-12PCS` 后缀很可能是「真多件套件」，且通途 SKU 可能被错登记在无后缀单件 SKU 上 → 按 1 件计价少算**：
+  - 7 月 `StruseryUS-111-5620978-5927407`：平台 `SUS-RBQW-Beige60-4pcs` 现挂在 `TT0031085K0063341`（单件 60 卷筒，qty=1，1件 21.24），**应为 `TT0031085K0063341-4pcs`**。
+  - 9 月 `StruseryUS-112-3636171-2535408`：平台 `SUS-RBQW-DM-Grey90-4pcs`，通途 SKU 记为 `TT0031086K0063344-4pcs`，**应对应一个「套件」物料**（当前被解析成单件 `TT0031086K0063344`，qty=1，1件 30.67）。
+  - 影响：两单各少算 3 件成本（≈64 / ≈92），金额小但口径错。**教训：不能用「通途发货数量」反推只发 1 件——根因是登记错；平台名带 pack 后缀不能只看 qty。**
+  - 10 月重算前需：在通途/EN 建正确的 `-4pcs` 套件 SKU，或把平台 SKU 重新登记到正确套件；并复核所有「平台名带 `-4PCS/-2pC/-3pC/-12PCS` 且 qty≠pack」的行（本次已见：7 月 `KS0527-Modular Patio Sofa Sets-3PCS` qty1、`DanNB-*-3pC` qty 4/5 等；其余多数 qty==pack 正常）。
+- **经验（docs/solutions，新对话必读）**：
+  - `docs/solutions/workflow-issues/tongtu-pack-suffix-misregistration-not-set-bom.md`（4件套误判/SET4 回滚/件套判据）
+  - `docs/solutions/workflow-issues/tongtu-tcr-final-freight-and-disabled-warehouse.md`（EN TCR 最终尾程 + 停用仓保留 + 门禁）
+  - `docs/solutions/tooling-decisions/tongtool-special-rule-writeback-local-regen.md`（本地重建特殊规则-写回 105 列 + 尾程覆盖不自洽坑）
+- **特殊规则-写回已按修正基础重算并写回（2026-12-04）**：3 个月 `特殊规则-写回` 用 merged(修正)+join 运营人员+1.7.0、关尾程覆盖（运费=基础=TCR）重算，105 列、readback 0；7 月特殊原始订单原本损坏(413行/166列)已修复=主表(9605×91)。透视表等其余 ws 未动（Colab 后续）。

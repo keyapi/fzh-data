@@ -13,6 +13,9 @@ tags: [solutions, index]
 
 | 日期 | 标题 | 文件 |
 |------|------|------|
+| 2026-12-04 | 通途订单尾程改以 EN TCR「最终尾程费用」为准 + 停用仓整类丢失要保留 + 重复/缺失门禁 | [workflow-issues/tongtu-tcr-final-freight-and-disabled-warehouse.md](workflow-issues/tongtu-tcr-final-freight-and-disabled-warehouse.md) |
+| 2026-12-04 | 本地重建「通途订单<月>-特殊规则」写回表：1.7.0 接线 + 尾程覆盖不自洽 + GS 列读取坑 | [tooling-decisions/tongtool-special-rule-writeback-local-regen.md](tooling-decisions/tongtool-special-rule-writeback-local-regen.md) |
+| 2026-12-04 | 平台名「X件套」≠ 组合装：通途产品名误导 + 平台 SKU 后缀错登记导致少计（SET4 误建回滚） | [workflow-issues/tongtu-pack-suffix-misregistration-not-set-bom.md](workflow-issues/tongtu-pack-suffix-misregistration-not-set-bom.md) |
 | 2026-12-03 | 棉包 KS0050 计价改为配套物料 BOM（44 元/件）与两套报表同口径 | [workflow-issues/tongtu-ks0050-cotton-pack-bom-pricing.md](workflow-issues/tongtu-ks0050-cotton-pack-bom-pricing.md) |
 | 2026-11-26 | 皮壳商品皮壳成本=0（成品 BOM 缺失）的识别与门禁 | [workflow-issues/tongtu-missing-finished-bom-zero-shell-cost.md](workflow-issues/tongtu-missing-finished-bom-zero-shell-cost.md) |
 | 2026-11-18 | 通途订单 E2E 门禁：把静默 fallback 变成可解释的失败 | [best-practices/tongtu-e2e-gates-silent-failures.md](best-practices/tongtu-e2e-gates-silent-failures.md) |

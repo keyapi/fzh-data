@@ -25,3 +25,4 @@ timestamp: 2026-08-31
 | Excel 交付物金额核对 —— 公式单元格无缓存值 + LibreOffice 重算 | [excel-formula-cells-and-recalc-verification.md](excel-formula-cells-and-recalc-verification.md) |
 | 赛狐自动拉取 Amazon 账期（结算中心V2 + 紫鸟插件列式报表）与两报表口径取舍 | [amazon-settlement-autofetch-sellfox.md](amazon-settlement-autofetch-sellfox.md) |
 | 钉钉群文件与聊天归档 — 用 DWS 个人身份，不用群机器人 | [dingtalk-group-harvest-dws-user-identity.md](dingtalk-group-harvest-dws-user-identity.md) |
+| 本地重建「通途订单-特殊规则」写回表：1.7.0 接线 + 尾程覆盖不自洽 + GS 列读取坑 | [tongtool-special-rule-writeback-local-regen.md](tongtool-special-rule-writeback-local-regen.md) |
