@@ -726,6 +726,44 @@ def _build_self_rows(
                 "group": out.get("merge_group"), "fails": fails,
             })
 
+    # ── 成本门禁：重复/多算 与 整套缺失（评审 2026-12-04 R1–R4）──
+    _comp2whole = {normalize_sku(k): normalize_sku(v) for k, v in (whole_relations or {}).items()}
+    _by_common: dict[str, list[dict]] = defaultdict(list)
+    for _r in rows:
+        _by_common[_text(_r.get("订单号_公共部分"))].append(_r)
+    _EXEMPT_ZERO = {"whole_set_component", "third_party_warehouse", "non_product_accessory"}
+    double_rows: list[dict] = []
+    whole_missing_rows: list[dict] = []
+    for _common, _grp in _by_common.items():
+        _sk = {normalize_sku(_text(r.get("通途SKU"))): r for r in _grp}
+        for _comp, _whole in _comp2whole.items():
+            if _comp in _sk and _whole in _sk:
+                _ccost = _num(_sk[_comp].get("1件产品成本")) or 0.0
+                _wcost = _num(_sk[_whole].get("1件产品成本")) or 0.0
+                if _ccost > 0 and _text(_sk[_comp].get("cost_reason")) != "whole_set_component":
+                    double_rows.append({"订单号": _common, "组件": _comp, "整套": _whole,
+                                        "组件成本": _ccost, "type": "whole_component_both_priced"})
+                if _wcost == 0:
+                    whole_missing_rows.append({"订单号": _common, "整套": _whole, "组件": _comp,
+                                               "type": "whole_set_zero"})
+    # R2（仅统计，不拦）：同 order_common + 同 SKU 多行各计价——多为多包裹/多件/补发，属正常；
+    # 不再作为 fail，仅记入 stats 供审计参考。
+    same_sku_repeat = 0
+    for _common, _grp in _by_common.items():
+        _seen: dict[str, int] = defaultdict(int)
+        for _r in _grp:
+            if (_num(_r.get("1件产品成本")) or 0) > 0:
+                _seen[normalize_sku(_text(_r.get("通途SKU")))] += 1
+        same_sku_repeat += sum(1 for _n in _seen.values() if _n > 1)
+    # R3：普通品（非组件/配件/第三方）成本=0
+    plain_zero = [
+        {"订单号": r.get("订单号"), "通途SKU": r.get("通途SKU"), "reason": r.get("cost_reason")}
+        for r in rows
+        if (_num(r.get("1件产品成本")) or 0) == 0
+        and _text(r.get("cost_status")) == "ok"
+        and _text(r.get("cost_reason")) not in _EXEMPT_ZERO
+    ]
+
     stats = {
         "rows": len(rows),
         "merged_rows": sum(1 for r in rows if r.get("需要合并") == "TRUE"),
@@ -734,6 +772,10 @@ def _build_self_rows(
         "us_zone_misses": us_zone_misses,
         "attr_misses": dict(attr_misses),
         "cost_blocked": sum(1 for r in rows if not r.get("cost_status") == "ok"),
+        "double_cost_rows": double_rows,
+        "whole_missing_rows": whole_missing_rows,
+        "plain_zero_cost_rows": plain_zero,
+        "same_sku_repeat_groups": same_sku_repeat,
     }
     return rows, checks, stats
 
@@ -1444,6 +1486,14 @@ def build_order_tabs(
         "status": "warn" if _us_zone_miss else "pass",
         "detail": f"{_us_zone_miss} 行 US 邮编前3位未命中 美国UPS邮编分区 映射",
     })
+    # 成本门禁：重复/多算 与 整套缺失 / 普通品零成本
+    _dc = self_stats.get("double_cost_rows") or []
+    _wm = self_stats.get("whole_missing_rows") or []
+    _pz = self_stats.get("plain_zero_cost_rows") or []
+    add("重复计成本=0", not _dc,
+        f"{len(_dc)} 组（整套/组件都计价、同SKU多行都计价等）：{_dc[:6]}")
+    add("整套成本缺失=0", not _wm, f"{len(_wm)} 组整套行成本=0：{_wm[:6]}")
+    add("普通品成本=0", not _pz, f"{len(_pz)} 行非组件/配件/第三方却成本=0：{_pz[:6]}")
     assertions.append({
         "name": "作废原单标记已加载",
         "status": "pass" if flags.exists() else "warn",
