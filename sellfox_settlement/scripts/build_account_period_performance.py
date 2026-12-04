@@ -351,9 +351,23 @@ def load_surcharge_tax(reader: SheetReader, month: str) -> dict[str, pd.DataFram
     return out
 
 
-def load_orders(reader: SheetReader, month: str) -> dict[str, pd.DataFrame]:
-    sheet = f"通途订单{month}"
+def load_orders(reader: SheetReader, month: str, special: bool = False) -> dict[str, pd.DataFrame]:
     year, mon = int(month[:4]), int(month[4:])
+    if special:
+        sheet = f"通途订单{month}-特殊规则"
+        ws_combined = f"特殊规则-写回{year}年{mon}月FBA订单和非FBA订单"
+        df = reader.worksheet(sheet, ws_combined)
+        numeric(
+            df,
+            [c for cols in COST_PAIRS.values() for c in cols]
+            + [COST_TOTAL_COL, "产品成本*系数*数量", "发货数量", "售价*汇率"],
+        )
+        if "发货仓按销售汇总分类" in df.columns:
+            df["_is_fba"] = df["发货仓按销售汇总分类"].astype(str).str.contains("FBA", case=False, na=False)
+        else:
+            df["_is_fba"] = False
+        return {"orders": df, "pipeline": None, "sheet": sheet}
+    sheet = f"通途订单{month}"
     ws_non_fba = f"写回{year}年{mon}月订单"
     ws_fba = f"写回{year}年{mon}月FBA订单"
     non_fba = reader.worksheet(sheet, ws_non_fba)
@@ -424,7 +438,8 @@ def aggregate_order_costs(
     raw_acct = df["渠道账号"].astype(str).str.strip()
     df["_unmatched"] = ~raw_acct.str.lower().isin(set(mapping.keys()))
     df["_canon"] = raw_acct.apply(lambda x: mapping.get(x.lower(), x))
-    df["发货日期"] = pd.to_datetime(df.get("发货日期"), errors="coerce")
+    if "发货日期" in df.columns:
+        df["发货日期"] = pd.to_datetime(df["发货日期"], errors="coerce")
     is_fba = df.get("_is_fba", pd.Series(False, index=df.index)).fillna(False).astype(bool)
     df = add_cost_buckets(df, "自然月_")
 
@@ -864,17 +879,24 @@ def build_checks(
     )
     # 窗口覆盖：非FBA 有发货日期；FBA 写回是月度汇总，无日期
     df["_is_fba"] = df.get("_is_fba", False).fillna(False).astype(bool)
-    dt = pd.to_datetime(df.get("发货日期"), errors="coerce")
+    if "发货日期" in df.columns:
+        dt = pd.to_datetime(df["发货日期"], errors="coerce")
+    else:
+        dt = pd.Series(pd.NaT, index=df.index)
     in_window = ((dt >= start) & (dt <= end)).sum()
     non_fba = df[~df["_is_fba"]]
     fba = df[df["_is_fba"]]
-    add(
-        "写回非FBA：发货日期齐全",
-        len(non_fba),
-        int(pd.to_datetime(non_fba.get("发货日期"), errors="coerce").notna().sum()),
-        f"窗口 {start.date()}~{end.date()} 命中 {int(in_window)} 行（含FBA需另算）",
-    )
-    fba_dated = int(pd.to_datetime(fba.get("发货日期"), errors="coerce").notna().sum())
+    if "发货日期" in df.columns:
+        add(
+            "写回非FBA：发货日期齐全",
+            len(non_fba),
+            int(pd.to_datetime(non_fba["发货日期"], errors="coerce").notna().sum()),
+            f"窗口 {start.date()}~{end.date()} 命中 {int(in_window)} 行（含FBA需另算）",
+        )
+        fba_dated = int(pd.to_datetime(fba["发货日期"], errors="coerce").notna().sum())
+    else:
+        add("写回：无发货日期列", "无", "无", "特殊规则-写回为整月输出，不做窗口过滤")
+        fba_dated = 0
     add(
         "写回FBA：无发货日期（月度汇总）",
         "0 行有日期（共 %d 行）" % len(fba),
@@ -1014,13 +1036,17 @@ def build_readiness(
         }
     )
     df_orders = orders["orders"]
-    dt = pd.to_datetime(df_orders.get("发货日期"), errors="coerce")
+    if "发货日期" in df_orders.columns:
+        dt = pd.to_datetime(df_orders["发货日期"], errors="coerce")
+        date_note = f"日期 {dt.min().date() if dt.notna().any() else '-'} ~ {dt.max().date() if dt.notna().any() else '-'}"
+    else:
+        date_note = "无发货日期列（特殊规则-写回为整月输出）"
     rows.append(
         {
             "输入": "通途写回（非FBA+FBA，带发货日期）",
             "状态": "就绪" if len(df_orders) else "缺失",
             "行数": len(df_orders),
-            "说明": f"日期 {dt.min().date() if dt.notna().any() else '-'} ~ {dt.max().date() if dt.notna().any() else '-'}",
+            "说明": date_note,
         }
     )
     rows.append(
@@ -1097,6 +1123,11 @@ def main() -> int:
         help="只读计算并打印概要，不落本地 xlsx/json（Google Sheet 始终不写）",
     )
     parser.add_argument(
+        "--special-rule",
+        action="store_true",
+        help="成本取 通途订单YYYYMM-特殊规则 / 特殊规则-写回…（1.7.0 后）；默认取普通写回",
+    )
+    parser.add_argument(
         "--include-window",
         action="store_true",
         help="额外计算 04–03 窗口成本（默认不算；本轮口径是成本按整月）",
@@ -1140,7 +1171,9 @@ def main() -> int:
     surcharge_tax = load_surcharge_tax(reader, month)
 
     print(f"[3/6] 读取通途订单 {month} 写回 + 账号 ws …")
-    orders = load_orders(reader, month)
+    if args.special_rule and args.include_window:
+        parser.error("--special-rule 与 --include-window 不能同时使用")
+    orders = load_orders(reader, month, special=args.special_rule)
     if args.include_window:
         next_orders, next_note = load_next_month_non_fba(reader, month)
     else:
@@ -1156,6 +1189,9 @@ def main() -> int:
     if not args.include_window:
         main_df["窗口成本口径"] = "未单独计算（本轮按整月）"
         main_df["窗口成本构成"] = "与自然月相同（本轮不做 04–03 二次过滤）"
+    if args.special_rule:
+        main_df["规则版本"] = "1.7.0（特殊规则-写回）"
+        main_df["成本来源"] = "特殊规则-写回（105列）"
     master_only_count = int((main_df["账号状态"] == "仅主表（本月无OA无发货）").sum())
     if args.active_only:
         main_df = main_df[main_df["账号状态"] != "仅主表（本月无OA无发货）"].copy()
@@ -1240,7 +1276,8 @@ def main() -> int:
     }
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    xlsx_path = out_dir / f"account_period_performance_{month}.xlsx"
+    suffix = "_special" if args.special_rule else ""
+    xlsx_path = out_dir / f"account_period_performance_{month}{suffix}.xlsx"
     if not args.dry_run:
         safe_excel(xlsx_path, sheets)
         print(f"[6/6] 已写出 {xlsx_path}")
@@ -1284,7 +1321,7 @@ def main() -> int:
             ~readiness["状态"].isin(["就绪", "存在（仅对照）", "不适用（本轮按整月）"])
         ][["输入", "状态"]].to_dict("records"),
     }
-    summary_path = out_dir / f"account_period_performance_{month}.json"
+    summary_path = out_dir / f"account_period_performance_{month}{suffix}.json"
     if not args.dry_run:
         summary_path.write_text(
             json.dumps(summary, ensure_ascii=False, indent=2, default=json_safe),
