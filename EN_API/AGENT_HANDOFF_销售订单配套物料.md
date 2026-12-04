@@ -18,6 +18,7 @@
 ## 产物（本仓库）
 - `EN_API/so_item_special_mark/improved_companion_button.js`（v3.5 源码）
 - `SAVE_CALLBACK_NOTE.md`、`REVIEW_companion_v2/v2_response/v3/v3_2.md`（评审）
+- `EVAL_upload_excel_in_app.md`（上传 Excel 迁 app 评估 + 2026-12-04 实测：117 行→116 PK + 1 未登记 `TT0031186K0063918`；错误/空结果已改为“先校验再清表”）
 
 ## 坑
 - 测试库若缺对应 BOM，UI 保存会被拦“找不到行…物料清单号…”；需先同步 BOM。
