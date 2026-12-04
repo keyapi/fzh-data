@@ -7,6 +7,26 @@ description: docs/research 目录变更历史
 
 # 变更日志
 
+## 2026-12-04
+
+- **MCP「上传通途库存Excel」直接返回三成本**：`cost_review_stock_excel`（FAC 工具）现在返回 `costs:[{绍兴发货成本 sx_shipping_cost, 头程 first_freight, 二次加工 valuation_rate, shipping_method, ...}]`；`tcr_name` 改**可选**——传则写入 TCR 单据，不传则纯计算不落库（2 列 通途SKU+仓库 即可）。EN PR [#35](https://github.com/keyapi/tongtool_integration/pull/35)（合并 `b8b2eae`），生产重启 `bench restart` + 只读实测通过（半成品 96.316/22.95/36.096；`-Cover` 加工=0）。注意订单工具 `cost_review_order_excel` 仍需完整通途订单表。
+
+## 2026-12-03
+
+- **FAC MCP 上传工具 + 「货品名称」可选**：确认 EN app 两个 FAC 工具已在 main（`a3599ba`）——`cost_review_order_excel`（通途订单Excel→列表接口 `process_order_excel_for_costs`，返回成本 xlsx，不写库）与 `cost_review_stock_excel`（通途库存Excel→指定 TCR 单据→`upload_tongtool_excel`→`update_costs`）。`upload_tongtool_excel` 原**强制**「货品名称/规格」列；已 PR #34（合并 `02ee6f4`）改为**可选**。生产验证：**2 列（通途SKU+仓库）上传成功并出三成本**（96.316/22.95/36.096，名称留空）。注意：订单工具需完整通途订单表（含「商品成本」列），最小两列请走库存工具。
+
+## 2026-12-01
+
+- **实施上线（方案1）**：[2026-11-30-tongtool-cost-review-three-cost.md](2026-11-30-tongtool-cost-review-three-cost.md) §11.6。EN app PR [#33](https://github.com/keyapi/tongtool_integration/pull/33)（合并 `9f2cc73`）把 `TongtoolCostReview.update_costs` 改为逐行 `_calculate_single_item_cost`（与列表同源），修 2026-11-09 拆单系数门控回归。生产 `bench restart` 部署后对 `TCR-2026-11-30-0001` 落库验证：`TT0031035K0062924`@美中-FZH-DANEEY → 半成品 96.316/22.95/36.096。订单同步 `_update_order_item_cost_from_bom` 未动。
+
+## 2026-11-30
+
+- **新增**: [2026-11-30-tongtool-cost-review-three-cost.md](2026-11-30-tongtool-cost-review-three-cost.md) — EN(ERPNext) `tongtool_integration` 的成本核算第一阶段调查（只读）。回答：①单据 vs 列表上传一致性；②单据 API 现状与缺口；③三成本数据源/公式；④尾缀与拆单分摊；⑤可复用资产取舍；并给出按「通途SKU+仓库」批量取三成本的可执行方案 + 真实样例。
+- **关键结论**：单据(`_update_order_item_cost_from_bom`) ≠ 列表(`_calculate_single_item_cost`)；**单据因「拆单系数已证 + 明细仓库=line_explicit」双门控，对独立 Cost Review 单据基本不出数**（实测 31 张单据明细 `sx_shipping_cost` 全 0；子表无 `warehouse_source`/`goods_detail_id`）。系数 `matched_exact` 时两链公式逐位一致。三成本源=`Tongtool Settings.bom_cost_file_name`（BOM成本列表V2 gzip-JSON 快照）+ `Tongtu Shipping Warehouse` 列配置（美东/美中/波兰/FBA/海外仓各不同列）。最小改动=复用白名单接口 `process_order_excel_for_costs`（两列 Excel 进出、不落库）。
+- **新增脚本**: [2026-11-30-tongtool-three-cost-client.py](2026-11-30-tongtool-three-cost-client.py) — 调上述接口按 SKU×仓库取三成本的只读客户端（凭证读父仓库 `EN_API/.env`）。
+- **口径对齐 canon**：与 `docs/reference/tongtool-order-canon/`（分支 `origin/docs/tongtool-canon-standalone`）02/03/04/rules.yaml 对齐；标注 `-FOAM` 负头程 `max(0,·)` 截断与 canon PRICE-008 的口径分歧（现状，未改）。
+- **回归诊断（用户实测触发）**：「单据」表单(上传通途库存Excel/Update Item Cost→`update_costs`→`_update_order_item_cost_from_bom`) 与「列表」(上传通途订单Excel→`process_order_excel_for_costs`→`_calculate_single_item_cost`) 是**两套**计价实现。单据自 2026-11-09（`a63c229e` 加 `is_factor_currently_eligible` 门控）起被改坏：Cost Review 子表无 `warehouse_source`/`goods_detail_id` → 永远 `warehouse_unconfirmed` 整单跳过；11-17 `98a6a73「恢复Excel逐行成本」`只救了列表路径。真实单据 `TCR-2026-11-30-0001` 复现（`factor_not_current:warehouse_unconfirmed`），同 SKU 用列表口径算出 半成品 96.316/22.95/36.096 正常。附「只维护一套」修复建议（单据改为逐行调 `_calculate_single_item_cost`）。`-FOAM` 负头程成因：BOM 去重后 10 个物料的「成品头程<皮壳头程」（原始重复行计数 27；其中仅 1 个成品档 `KS0149-WYB-40-WHITE` 作 -FOAM 时差额 -8.856），差额天然为负。
+
 ## 2026-09-21
 
 - **新增**: [2026-09-21-sellfox-amazon-settlement-reports.md](2026-09-21-sellfox-amazon-settlement-reports.md) — 赛狐 API 拉 Amazon 账期报表的可行性与覆盖度实测。起点是「财务报税要各账号 Amazon 账期报表，现在只能拿 PDF 自己算」。结论：**能拉，但只有「插件获取报告」一条路，且 API 不可触发抓取**。赛狐侧三条路径实测分工：①`亚马逊原报告`（`report/center/add.json`）是**赛狐服务端生成**，报告类型枚举里**没有账期/结算**；②`自定义报表`（`custom/report/*`）是赛狐自建分析表，非 Amazon 结算文件；③`插件获取报告`（`report/center/task/getPlugPageList.json`）**唯一含账期**，靠浏览器插件在账号登录态下抓回存 COS，接口是**纯读**。旁证：`创建报告任务` 的 `reportType` 只支持 `PRODUCT_SALE_REPORT` 一个值 ⇒ 抓取只能在 UI 侧发生。
