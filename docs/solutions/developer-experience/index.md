@@ -9,6 +9,7 @@ tags: [developer-experience, index]
 
 | 你需要... | 读这个 |
 |----------|--------|
+| 用 Orca 派 Codex worker（起了不干活 `turn_start_unobserved` / reopen 失败）；key_test 发生产应拉 main、切前确认 main 是超集 | [orca-worker-dispatch-and-keytest-branch-drift.md](orca-worker-dispatch-and-keytest-branch-drift.md) |
 | 钉钉 aflow 导出报 `FORM_NOT_FOUND` / 日期控件超时（表单改名、选择器漂移） | [dingtalk-aflow-export-ui-drift.md](dingtalk-aflow-export-ui-drift.md) |
 | Windows worktree 的 `CLAUDE.md` 是 symlink 还是 stub（开发者模式 / `core.symlinks` / `setup.ps1` 在哪儿跑） | [windows-worktree-claude-md-symlink.md](windows-worktree-claude-md-symlink.md) |
 | 新分支的 upstream 被指成 `main`（裸 `git push` 会往哪推 / `branch.autoSetupMerge`） | [git-worktree-branch-upstream-tracks-main.md](git-worktree-branch-upstream-tracks-main.md) |

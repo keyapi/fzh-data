@@ -7,6 +7,11 @@ tags: [solutions, log]
 
 # 变更日志
 
+## 2026-12-04（EN 销售订单配套物料按钮迁 app + Orca/key_test 发布）
+
+- **新增**: `workflow-issues/en-sales-order-companion-button-to-app.md` —— 配套内胆按钮异步未完成就保存+clear_cache 丢行；逐行/幂等/BOM成本价/明确保存回执；DB 脚本迁 app。
+- **新增**: `developer-experience/orca-worker-dispatch-and-keytest-branch-drift.md` —— Orca worker `turn_start_unobserved` 用 send 指针、reopen 失败新起；key_test prod `git pull main`、切前确认 main 超集。
+
 ## 2026-11-19（账期 7–10 月端到端审计与第二轮修复）
 
 - **新增**: `workflow-issues/amazon-period-source-corrections-and-e2e-gate.md` —— E2E 独立复核查出源定稿错数（7 月 JohnaSE 100 倍）与 4 条账号错归属；修正凭据 + corrected 副本、写前硬门禁、run manifest、人民币补列。

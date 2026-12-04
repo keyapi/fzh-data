@@ -13,6 +13,8 @@ tags: [solutions, index]
 
 | 日期 | 标题 | 文件 |
 |------|------|------|
+| 2026-12-04 | Orca Codex worker 派发交付的坑 + key_test 发布(prod 应拉 main、切前确认超集) | [developer-experience/orca-worker-dispatch-and-keytest-branch-drift.md](developer-experience/orca-worker-dispatch-and-keytest-branch-drift.md) |
+| 2026-12-04 | EN 销售订单「配套物料」按钮：从 DB Client Script 迁入 app 的正确实现与坑 | [workflow-issues/en-sales-order-companion-button-to-app.md](workflow-issues/en-sales-order-companion-button-to-app.md) |
 | 2026-11-24 | 赛狐官方 MCP 换协议——子账号 X-MCP-Key 开通 + 元工具发现目录（零副作用验证写能力） | [integration-issues/sellfox-mcp-subaccount-key-metatool-protocol.md](integration-issues/sellfox-mcp-subaccount-key-metatool-protocol.md) |
 | 2026-11-23 | Google 按「具体 IP」判地区 —— 日本节点仍跳 google.com.hk 的定界与换节点 | [integration-issues/google-geoip-per-ip-hk-redirect-node-selection.md](integration-issues/google-geoip-per-ip-hk-redirect-node-selection.md) |
 | 2026-11-19 | 钉钉 aflow 导出工具 UI 漂移：表单改名与日期控件选择器失效 | [developer-experience/dingtalk-aflow-export-ui-drift.md](developer-experience/dingtalk-aflow-export-ui-drift.md) |

@@ -95,3 +95,5 @@ uv run python -c "..."   # 参考 docs/solutions/conventions/erpnext-item-varian
 ## 详细文档
 
 参见 `docs/solutions/conventions/erpnext-item-variant-creation-convention.md`（含 API payload 示例、命名规律、已知坑）。
+
+- 销售订单「配套物料」按钮（按尺寸给皮壳 `PK#` 行补内胆 `ND#`；BOM 成本价；幂等；明确保存回执）：`docs/solutions/workflow-issues/en-sales-order-companion-button-to-app.md`
