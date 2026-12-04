@@ -493,3 +493,5 @@ frappe.db.rollback()
 - EN app 已有两个 FAC MCP 工具（`hooks.py assistant_tools`，随 `13f1882` 等提交在 main）：`cost_review_order_excel`（上传『通途订单Excel』→ `process_order_excel_for_costs` 列表口径，返回带成本 xlsx，不写库）与 `cost_review_stock_excel`（上传『通途库存Excel』到指定 TCR 单据 → `upload_tongtool_excel` → 导入+匹配+`update_costs`）。
 - `upload_tongtool_excel` 原本**强制**要「货品名称/规格」列；但该字段仅展示（`tongtool_item_name`），成本只需 通途SKU+仓库。已 PR #34（合并 `02ee6f4`）改为**可选**。生产验证：**2 列（通途SKU+仓库）上传成功并出三成本**（`TT0031035K0062924`@美中-FZH-DANEEY → 半成品 96.316/22.95/36.096，名称留空）。
 - 注意：`cost_review_order_excel`（订单工具）走完整通途订单表（含「商品成本」等列），给最小两列表会 `KeyError: '商品成本'`；**要 SKU+仓库 的两列入口是「库存」工具/`upload_tongtool_excel`，不是「订单」工具**。
+- **2026-12-04 增强（MCP 直接返回三成本）**：`cost_review_stock_excel` 现在**直接返回每行三成本** `costs:[{tongtool_sku, warehouse_name, erp_item_code, shipping_method, sx_shipping_cost, first_freight, valuation_rate, split_package_cost_factor}]`；`tcr_name` 改**可选**——传则导入并写入该 TCR 单据（同时返回 costs），**不传则纯计算、不落库**（2 列 通途SKU+仓库 即可，货品名称可选）。生产实测：`TT0031035K0062924`@美中-FZH-DANEEY → 96.316/22.95/36.096；`-Cover` 行 → 加工=0。PR #35（合并 `b8b2eae`）。
+- 现状小结：**通过 MCP「上传通途库存Excel」工具，给 通途SKU+仓库 即可直接拿到 绍兴发货成本/头程/二次加工 三个数**（不落库）；需要落单再传 `tcr_name`。

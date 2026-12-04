@@ -7,6 +7,10 @@ description: docs/research 目录变更历史
 
 # 变更日志
 
+## 2026-12-04
+
+- **MCP「上传通途库存Excel」直接返回三成本**：`cost_review_stock_excel`（FAC 工具）现在返回 `costs:[{绍兴发货成本 sx_shipping_cost, 头程 first_freight, 二次加工 valuation_rate, shipping_method, ...}]`；`tcr_name` 改**可选**——传则写入 TCR 单据，不传则纯计算不落库（2 列 通途SKU+仓库 即可）。EN PR [#35](https://github.com/keyapi/tongtool_integration/pull/35)（合并 `b8b2eae`），生产重启 `bench restart` + 只读实测通过（半成品 96.316/22.95/36.096；`-Cover` 加工=0）。注意订单工具 `cost_review_order_excel` 仍需完整通途订单表。
+
 ## 2026-12-03
 
 - **FAC MCP 上传工具 + 「货品名称」可选**：确认 EN app 两个 FAC 工具已在 main（`a3599ba`）——`cost_review_order_excel`（通途订单Excel→列表接口 `process_order_excel_for_costs`，返回成本 xlsx，不写库）与 `cost_review_stock_excel`（通途库存Excel→指定 TCR 单据→`upload_tongtool_excel`→`update_costs`）。`upload_tongtool_excel` 原**强制**「货品名称/规格」列；已 PR #34（合并 `02ee6f4`）改为**可选**。生产验证：**2 列（通途SKU+仓库）上传成功并出三成本**（96.316/22.95/36.096，名称留空）。注意：订单工具需完整通途订单表（含「商品成本」列），最小两列请走库存工具。
