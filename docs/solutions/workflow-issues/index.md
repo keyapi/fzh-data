@@ -9,6 +9,7 @@ tags: [workflow-issues, index]
 
 | 文档 | 说明 |
 |------|------|
+| [en-sales-order-companion-button-to-app.md](en-sales-order-companion-button-to-app.md) | SO 配套内胆按钮：异步未完成就 save + clear_cache 丢行(300 皮壳仅 250 内胆)；逐行贴 PK、幂等、BOM 成本价(valuation_rate)、明确保存回执；DB 脚本迁 app |
 | [amazon-period-source-corrections-and-e2e-gate.md](amazon-period-source-corrections-and-e2e-gate.md) | E2E 复核发现源定稿错数/错账号；修正凭据 + corrected 副本、写前硬门禁、run manifest、人民币补列 |
 | [amazon-period-cross-bucket-attachment-misfile.md](amazon-period-cross-bucket-attachment-misfile.md) | 同一结算 txt 被放进另一账期桶（JohnaUS 7 月副本混入 8 月）；按结算号 + 内部区间拦截、跨桶台账 |
 | [amazon-period-pipeline-audit-fixes.md](amazon-period-pipeline-audit-fixes.md) | 账期管道审计修复：txt md5 去重（少算 1,933.63）、FBA 过滤键（多扣 68,340.24）、Tax 别名、审批过滤、RAW 写表、verify 硬关卡 |
